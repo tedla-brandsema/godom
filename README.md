@@ -43,6 +43,32 @@ func main() {
 
 A nil node renders as an empty string.
 
+### Finding nodes
+
+| Function | What it does |
+| --- | --- |
+| `FindNode(root, match)` | Returns the first match inside `root`, in document order |
+| `FindNodes(root, match)` | Returns all matches inside `root`, in document order |
+| `Closest(n, match)` | Returns the nearest match going up, starting with `n` itself |
+| `Walk(n, visit)` | Visits `n` and its descendants, skipping a node's children if `visit` returns `false` |
+| `ChildElements(n)` | Returns `n`'s children, without text and comments |
+| `FirstElement(n)`, `LastElement(n)` | Return `n`'s first or last child element |
+| `NextElement(n)`, `PrevElement(n)` | Return the nearest sibling element after or before `n` |
+
+A `Matcher` is a `func(*html.Node) bool`, so you can write your own. These are
+included: `ByTag(tag)`, `ByID(id)`, `ByClass(class)`, `ByAttr(name)`,
+`ByAttrVal(name, val)` and `MatchAll(matchers...)`.
+
+```go
+links := dom.FindNodes(doc, dom.MatchAll(dom.ByTag("a"), dom.ByAttr("href")))
+for _, a := range links {
+	dom.AddClass(a, "link")
+}
+```
+
+To visit every child, ancestor or descendant, use the `ChildNodes`, `Ancestors`
+and `Descendants` methods of `html.Node`.
+
 ### Changing nodes
 
 The base functions:

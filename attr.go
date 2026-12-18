@@ -68,26 +68,3 @@ func RemoveAttr(n *html.Node, name string) {
 		return attrName(a) == name
 	})
 }
-
-func matchAttrs(src, find *html.Node) bool {
-	attrCount := len(find.Attr)
-	findCount := 0
-	for _, s := range src.Attr {
-		for _, f := range find.Attr {
-			// find Key and Val
-			if f.Val != "" {
-				if s.Val == f.Val && s.Key == f.Key && s.Key != "" {
-					findCount++
-				}
-				continue
-			}
-
-			// find key only
-			if s.Key == f.Key && s.Key != "" {
-				findCount++
-			}
-		}
-	}
-
-	return attrCount == findCount
-}

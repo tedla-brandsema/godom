@@ -3,30 +3,9 @@ package dom
 import (
 	"bytes"
 	"fmt"
-	"strings"
 
 	"golang.org/x/net/html"
 )
-
-func getChildNodes(n *html.Node, skipEmpty bool) []*html.Node {
-	nodes := make([]*html.Node, 0)
-	if n == nil {
-		return nodes
-	}
-	for c := n.FirstChild; c != nil; c = c.NextSibling {
-		// skip empty data nodes
-		if skipEmpty {
-			data := strings.TrimSpace(c.Data)
-			if len(data) <= 0 {
-				continue
-			}
-		}
-
-		nodes = append(nodes, c)
-	}
-
-	return nodes
-}
 
 func RenderNode(n *html.Node) (string, error) {
 	if n == nil {

@@ -47,16 +47,6 @@ func assertRender(t *testing.T, n *html.Node, want string) {
 	}
 }
 
-func Test_getChildNodes(t *testing.T) {
-	body := parseBody(t, "<p>a</p> <p>b</p>")
-	if got := len(getChildNodes(body, false)); got != 3 {
-		t.Errorf("skipEmpty=false: got %d nodes, want 3", got)
-	}
-	if got := len(getChildNodes(body, true)); got != 2 {
-		t.Errorf("skipEmpty=true: got %d nodes, want 2", got)
-	}
-}
-
 func elem(tag string) *html.Node {
 	return &html.Node{Type: html.ElementNode, Data: tag}
 }
