@@ -5,6 +5,13 @@ Notable changes to this project are listed here. The format is based on
 [Semantic Versioning](https://semver.org/). Until v1.0.0, minor versions can
 contain breaking changes, which are marked as such.
 
+## [Unreleased]
+
+### Added
+
+- Package `css`, which compiles CSS selectors to matchers: `css.Compile` and
+  `css.MustCompile`.
+
 ## [0.1.0] - 2026-12-18
 
 First release: helpers for working with HTML node trees from
@@ -27,4 +34,5 @@ First release: helpers for working with HTML node trees from
 - Creating nodes: `NewElement`, `NewText`, `CloneShallow` and `CloneDeep`.
 - Rendering nodes to a string: `RenderNode`.
 
+[Unreleased]: https://github.com/tedla-brandsema/godom/compare/v0.1.0...HEAD
 [0.1.0]: https://github.com/tedla-brandsema/godom/releases/tag/v0.1.0

@@ -68,6 +68,24 @@ for _, a := range links {
 }
 ```
 
+### CSS selectors
+
+The `css` package compiles selectors to matchers, so they work with every
+function that takes a `Matcher`:
+
+```go
+import "github.com/tedla-brandsema/godom/css"
+
+links := dom.FindNodes(doc, css.MustCompile("nav > a.external[href]"))
+```
+
+Use `Compile` instead of `MustCompile` to get an error rather than a panic if the
+selector is invalid. Supported are tags, `*`, `#id`, `.class`, all `[attr]`
+forms, the combinators (space, `>`, `+` and `~`), lists with commas, `:not()`,
+`:first-child`, `:last-child` and `:nth-child()`. Anything else is an error.
+
+### Good to know
+
 Searches include the contents of `template` elements, unlike in the browser.
 
 To visit every child, ancestor or descendant, use the `ChildNodes`, `Ancestors`
