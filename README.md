@@ -183,6 +183,18 @@ counterpart in the browser says so in its documentation.
 Elements are `*html.Node` under another name. `HTMLNode` and `AsElement` convert
 between the two, so `webdom` can be combined with the rest of this module.
 
+## Development
+
+```sh
+go test ./...                                # tests
+go test -run '^$' -bench . -benchmem ./...   # benchmarks
+go test -tags firefox ./css ./webdom         # comparison with a real browser
+```
+
+The last one needs Firefox. It runs random selectors and method calls in both
+this module and Firefox, and compares the results. Add `-args -seed 2` for other
+random data.
+
 ## License
 
 [MIT](LICENSE)
