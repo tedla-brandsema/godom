@@ -9,12 +9,14 @@ import (
 	"unicode/utf8"
 
 	dom "github.com/tedla-brandsema/godom"
+	"golang.org/x/net/html"
 )
 
 // parser parses a selector from left to right.
 type parser struct {
-	s   string
-	pos int
+	s     string
+	pos   int
+	scope *html.Node // what :scope matches, see CompileScoped
 }
 
 // peek returns the next byte, or 0 at the end.
@@ -234,10 +236,19 @@ func (p *parser) parsePseudo() (dom.Matcher, error) {
 		return isLastChild, nil
 	case "nth-child()":
 		return p.parseNth()
-	case "not()":
+	case "empty":
+		return isEmpty, nil
+	case "checked":
+		return isChecked, nil
+	case "scope":
+		return isScope(p.scope), nil
+	case "is()", "not()":
 		l, err := p.parseList(true)
 		if err != nil {
 			return nil, err
+		}
+		if name == "is()" {
+			return l.match, nil
 		}
 		return not(l), nil
 	}

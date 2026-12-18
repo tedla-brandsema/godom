@@ -93,6 +93,15 @@ func Test_Compile(t *testing.T) {
 		{"a:not(li > a)", "a3"},
 		{"a:not(:not(.x))", "a1"},
 
+		{"li:is(.first, .last)", "l1 l3"},
+		{":IS(ul, nav) > :is(li:not(.first))", "l2 l3"},
+		{":is(li > b) a", "a3"},
+		{"p:empty", "p1 p2 1.a é"},
+		{"li:empty", ""},
+		{":scope", ""}, // the html element, which FindNodes finds without an id
+		{":scope > body", "body"},
+		{":not(:scope) > nav", "nav"},
+
 		{`#\31 \.a\ é`, "1.a é"},
 		{`#\000031\.a\20\e9`, "1.a é"},
 		{`[id="1\.a \
@@ -119,7 +128,8 @@ func Test_Compile_invalid(t *testing.T) {
 		"[", "[]", "[a", "[a=]", "[a=b", "[a=1]", "[a!=b]", "[a~b]", "[a='b]",
 		"[a='b\n']", "[a=b x]", "[a=b is]", "[a=b i s]", "[a='b'", `[a='b\`, "[a b]",
 		":", "::before", ":hover", ":nope(a)", ":not", ":not()", ":not(a",
-		":not(a,)", ":first-child()", ":nth-child", ":nth-child()",
+		":not(a,)", ":first-child()", ":is", ":is()", ":is(a", ":is(a, :hover)",
+		":empty()", ":checked()", ":scope()", ":scope(a)", ":nth-child", ":nth-child()",
 		":nth-child(2", ":nth-child(a)", ":nth-child(2 n)", ":nth-child(2n 1)",
 		":nth-child(2n + -1)", ":nth-child(+ 2)", ":nth-child(2 of a)",
 		":nth-child(99999999999999999999)", "svg|a", "*|a", "a/**/b",
@@ -129,6 +139,77 @@ func Test_Compile_invalid(t *testing.T) {
 		} else if !strings.HasPrefix(err.Error(), "css: invalid selector ") {
 			t.Errorf("%q: unexpected error %q", s, err)
 		}
+	}
+}
+
+func Test_empty(t *testing.T) {
+	doc := parse(t, `<p id="1"></p><p id="2"><!--c--></p><p id="3"> </p><p id="4"><br id="br"></p>`+
+		`<template id="5">a</template><template id="6"></template>`)
+	dom.AppendNodes(dom.FindNode(doc, dom.ByID("1")), dom.NewText(""))
+	if got := ids(dom.FindNodes(doc, MustCompile("body :empty"))); got != "1 2 br 6" {
+		t.Errorf("got %q", got)
+	}
+}
+
+func Test_checked(t *testing.T) {
+	tests := []struct{ name, body, want string }{
+		{"inputs", `<input id="1" checked><input id="2" type="CheckBox" checked><input id="3" type="radio" checked><input id="4" type="checkbox">`, "2 3"},
+		{"other elements", `<p id="1" checked selected></p><svg><option id="2" selected/></svg>`, ""},
+		{"first by default", `<select><option id="1"><option id="2"></select>`, "1"},
+		{"selected", `<select><option id="1"><option id="2" selected></select>`, "2"},
+		{"last selected", `<select><option id="1" selected><optgroup><option id="2" selected></optgroup><option id="3"></select>`, "2"},
+		{"selected and disabled", `<select><option id="1" disabled selected><option id="2"></select>`, "1"},
+		{"skips disabled", `<select><option id="1" disabled><optgroup disabled><option id="2"></optgroup><optgroup><option id="3"><option id="4"></optgroup></select>`, "3"},
+		{"all disabled", `<select><option id="1" disabled></select>`, ""},
+		{"list", `<select size="2"><option id="1"><option id="2"></select>`, ""},
+		{"list with selected", `<select size="2"><option id="1" selected><option id="2" selected></select>`, "2"},
+		{"size of a dropdown", `<select size="1"><option id="1"><option id="2"></select>`, "1"},
+		{"multiple", `<select multiple><option id="1" selected><option id="2" selected><option id="3"></select>`, "1 2"},
+		{"multiple without selected", `<select multiple><option id="1"></select>`, ""},
+		{"datalist", `<datalist><option id="1" selected><option id="2"></datalist>`, "1"},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := ids(dom.FindNodes(parse(t, tt.body), MustCompile(":checked"))); got != tt.want {
+				t.Errorf("got %q, want %q", got, tt.want)
+			}
+		})
+	}
+	if MustCompile(":checked")(dom.NewElement("option")) {
+		t.Error("an option without a parent is checked")
+	}
+}
+
+func Test_CompileScoped(t *testing.T) {
+	doc := parse(t, page)
+	ul := dom.FindNode(doc, dom.ByTag("ul"))
+	tests := []struct {
+		selector string
+		scope    *html.Node
+		want     string
+	}{
+		{":scope > li", ul, "l1 l2 l3"},
+		{":scope > a", ul, ""},
+		{":not(:scope > li) > a", ul, "a3"},
+		{":is(:scope > li) > a", ul, "a1 a2"},
+		{"li:first-child", ul, "l1"},
+		{":scope > body > nav > ul > li", nil, "l1 l2 l3"},
+		{":scope > body > nav > ul > li", doc, "l1 l2 l3"},
+	}
+	for _, tt := range tests {
+		match, err := CompileScoped(tt.selector, tt.scope)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := ids(dom.FindNodes(ul, match)); got != tt.want {
+			t.Errorf("%s: got %q, want %q", tt.selector, got, tt.want)
+		}
+	}
+	if match, err := CompileScoped("a[", ul); match != nil || err == nil {
+		t.Error("no error")
+	}
+	if MustCompile(":scope")(dom.NewElement("p")) {
+		t.Error(":scope matches an element without a document")
 	}
 }
 
@@ -180,7 +261,7 @@ func Test_deep(t *testing.T) {
 }
 
 func Fuzz_Compile(f *testing.F) {
-	for _, s := range []string{"a > b.c#d[e~='f' i]", ":not(a, b):nth-child(2n+1)", `\31 a`, "[a='\\"} {
+	for _, s := range []string{"a > b.c#d[e~='f' i]", ":not(a, b):nth-child(2n+1)", ":scope :is(a, :empty):checked", `\31 a`, "[a='\\"} {
 		f.Add(s)
 	}
 	doc := parse(f, page)

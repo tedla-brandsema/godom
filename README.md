@@ -87,8 +87,16 @@ links := dom.FindNodes(doc, css.MustCompile("nav > a.external[href]"))
 
 Use `Compile` instead of `MustCompile` to get an error rather than a panic if the
 selector is invalid. Supported are tags, `*`, `#id`, `.class`, all `[attr]`
-forms, the combinators (space, `>`, `+` and `~`), lists with commas, `:not()`,
-`:first-child`, `:last-child` and `:nth-child()`. Anything else is an error.
+forms, the combinators (space, `>`, `+` and `~`), lists with commas, `:is()`,
+`:not()`, `:first-child`, `:last-child`, `:nth-child()`, `:empty`, `:checked` and
+`:scope`. Anything else is an error.
+
+`:scope` is the root element, unless you choose another one with `CompileScoped`.
+That way you can find the direct children of an element:
+
+```go
+match, err := css.CompileScoped(":scope > li", list)
+```
 
 ### Good to know
 

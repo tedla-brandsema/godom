@@ -7,6 +7,12 @@ contain breaking changes, which are marked as such.
 
 ## [Unreleased]
 
+### Added
+
+- The selectors `:is()`, `:empty`, `:checked` and `:scope`, in both `css` and
+  `webdom`.
+- `css.CompileScoped`, which sets the element that `:scope` matches.
+
 ### Fixed
 
 - `css` accepts attribute flags that are written with an escape, as browsers do.

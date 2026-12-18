@@ -42,7 +42,7 @@ func Test_firefox(t *testing.T) {
 		Selectors []string `json:"selectors"`
 	}
 	for range 12 {
-		in.Pages = append(in.Pages, "<!DOCTYPE html><body>"+g.element(4)+g.element(4)+g.element(4))
+		in.Pages = append(in.Pages, "<!DOCTYPE html><body>"+g.element(4)+g.element(4)+g.form()+g.element(4))
 	}
 	for range 6000 {
 		in.Selectors = append(in.Selectors, g.selector(2))
@@ -56,7 +56,7 @@ func Test_firefox(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	found, incomplete, different := 0, 0, 0
+	found, incomplete, forgiven, different := 0, 0, 0, 0
 	for i, page := range in.Pages {
 		doc := parse(t, page)
 		position := make(map[*html.Node]int)
@@ -73,6 +73,11 @@ func Test_firefox(t *testing.T) {
 				// A known difference: browsers complete these.
 				if strings.HasSuffix(err.Error(), " at the end") {
 					incomplete++
+					continue
+				}
+				// Another one: browsers skip invalid selectors inside :is().
+				if strings.Contains(s, ":is(") {
+					forgiven++
 					continue
 				}
 			}
@@ -93,8 +98,8 @@ func Test_firefox(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("seed %d: compared %d selectors on %d pages, %d with matches, %d incomplete, %d different",
-		*seed, len(in.Selectors), len(in.Pages), found, incomplete, different)
+	t.Logf("seed %d: compared %d selectors on %d pages, %d with matches, %d incomplete, %d invalid in :is(), %d different",
+		*seed, len(in.Selectors), len(in.Pages), found, incomplete, forgiven, different)
 	if found == 0 {
 		t.Error("no selector matched anything")
 	}
@@ -123,6 +128,7 @@ func (g generator) element(depth int) string {
 		s += ` lang="` + g.pick("en", "EN-us", "nl") + `"`
 	}
 	s += ">"
+	s += g.pick("", "", " ", "<!--c-->")
 	if depth > 0 {
 		for range g.IntN(4) {
 			s += g.element(depth-1) + g.pick("", " ", "t", "<!--c-->")
@@ -134,13 +140,32 @@ func (g generator) element(depth int) string {
 	return s + "</" + tag + ">"
 }
 
+// form returns form controls for :checked. There is only one radio button, as a
+// group of them is a known difference.
+func (g generator) form() string {
+	options := func() string {
+		var s string
+		for range g.IntN(4) {
+			s += "<option" + g.pick("", "", " selected") + g.pick("", "", " disabled") + ">o</option>"
+		}
+		return s
+	}
+	s := `<input type="radio"` + g.pick("", " checked") + ">"
+	for range 8 {
+		s += "<input" + g.pick("", ` type="checkbox"`, ` type="CHECKBOX"`, ` type="text"`) + g.pick("", " checked") + ">"
+		s += "<select" + g.pick("", "", " multiple") + g.pick("", "", ` size="0"`, ` size="1"`, ` size="3"`) + ">" +
+			options() + "<optgroup" + g.pick("", " disabled") + ">" + options() + "</optgroup>" + options() + "</select>"
+	}
+	return s + "<datalist>" + options() + "</datalist>"
+}
+
 func (g generator) selector(depth int) string {
 	var s strings.Builder
 	for i := range 1 + g.IntN(4) {
 		if i > 0 {
 			s.WriteString(g.pick(" ", " > ", ">", " + ", "+", " ~ ", "~", "  ", ", ", ","))
 		}
-		c := g.pick("", "*", "div", "span", "SPAN", "b", "i", "svg", "linearGradient", "section")
+		c := g.pick("", "*", "div", "span", "SPAN", "b", "i", "svg", "linearGradient", "section", "option", "input")
 		for range g.IntN(3) {
 			c += g.simple(depth)
 		}
@@ -153,7 +178,7 @@ func (g generator) selector(depth int) string {
 }
 
 func (g generator) simple(depth int) string {
-	switch g.IntN(7) {
+	switch g.IntN(8) {
 	case 0:
 		return "#" + g.pick("x", "y", "Z", "z", `\78`, "1")
 	case 1, 2:
@@ -170,8 +195,11 @@ func (g generator) simple(depth int) string {
 			"odd", "even", "n", "-n+2", "2n+1", "3n - 1", "2", "0", "-2n+5", "+3", "n+2", "2n+ 1",
 			"2n +1", "2n 1", "+ 2", "- n", "n-1", "-n-1", "+n", "1n+0", "--n", "2N+1")+")")
 	}
+	if g.oneIn(2) {
+		return g.pick(":empty", ":checked", ":scope", ":EMPTY")
+	}
 	if depth > 0 {
-		return ":not(" + g.selector(depth-1) + ")"
+		return g.pick(":not(", ":is(") + g.selector(depth-1) + ")"
 	}
 	return ".a"
 }

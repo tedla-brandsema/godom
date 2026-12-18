@@ -48,7 +48,7 @@
 //   - There is no content property for template elements. Their contents are
 //     their children instead. Searches, TextContent, Contains and IsConnected
 //     do treat them as separate from the document, but Closest, Matches,
-//     ParentElement and IsEqualNode don't.
+//     ParentElement, IsEqualNode and the selector :empty don't.
 //
 // HTML and selectors:
 //
@@ -56,7 +56,8 @@
 //   - The contents of noscript elements are parsed as text, as on a page with
 //     scripting enabled.
 //   - Selectors are limited to what package css supports, and have to be
-//     complete: browsers add a missing closing bracket at the end.
+//     complete: browsers add a missing closing bracket at the end. See that
+//     package for how :is() and :checked differ.
 //
 // Like package dom, this package does not sanitize.
 package webdom
@@ -76,7 +77,7 @@ type Node interface {
 }
 
 func querySelector(root *html.Node, selector string) (*Element, error) {
-	match, err := css.Compile(selector)
+	match, err := css.CompileScoped(selector, root)
 	if err != nil {
 		return nil, err
 	}
@@ -84,7 +85,7 @@ func querySelector(root *html.Node, selector string) (*Element, error) {
 }
 
 func querySelectorAll(root *html.Node, selector string) ([]*Element, error) {
-	match, err := css.Compile(selector)
+	match, err := css.CompileScoped(selector, root)
 	if err != nil {
 		return nil, err
 	}

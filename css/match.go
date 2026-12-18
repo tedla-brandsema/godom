@@ -2,6 +2,7 @@ package css
 
 import (
 	"slices"
+	"strconv"
 	"strings"
 
 	dom "github.com/tedla-brandsema/godom"
@@ -121,6 +122,96 @@ func nthChild(a, b int) dom.Matcher {
 
 func not(l list) dom.Matcher {
 	return func(n *html.Node) bool { return !l.match(n) }
+}
+
+// isScope matches scope or, if that is not an element, the root element.
+func isScope(scope *html.Node) dom.Matcher {
+	if scope != nil && scope.Type == html.ElementNode {
+		return func(n *html.Node) bool { return n == scope }
+	}
+	return func(n *html.Node) bool { return n.Parent != nil && n.Parent.Type == html.DocumentNode }
+}
+
+// isEmpty reports whether n has no elements and no text, not even whitespace.
+func isEmpty(n *html.Node) bool {
+	for c := range n.ChildNodes() {
+		if c.Type == html.ElementNode || c.Type == html.TextNode && c.Data != "" {
+			return false
+		}
+	}
+	return true
+}
+
+func isChecked(n *html.Node) bool {
+	switch {
+	case isHTML(n, "input"):
+		typ, _ := dom.Attr(n, "type")
+		typ = lower(typ)
+		return (typ == "checkbox" || typ == "radio") && hasAttr(n, "checked")
+	case isHTML(n, "option"):
+		return isSelected(n)
+	}
+	return false
+}
+
+// isSelected reports whether an option is selected when a page loads. If a
+// select allows only one, that is the last option with a selected attribute. A
+// dropdown without any selects its first option that isn't disabled.
+func isSelected(option *html.Node) bool {
+	selected := hasAttr(option, "selected")
+	sel := option.Parent
+	if isHTML(sel, "optgroup") {
+		sel = sel.Parent
+	}
+	if !isHTML(sel, "select") || hasAttr(sel, "multiple") {
+		return selected
+	}
+	if !selected {
+		size, _ := dom.Attr(sel, "size")
+		if rows, err := strconv.Atoi(size); err == nil && rows > 1 {
+			return false // a list instead of a dropdown
+		}
+	}
+
+	var last, first *html.Node // with a selected attribute, and not disabled
+	visit := func(n *html.Node, disabled bool) {
+		if !isHTML(n, "option") {
+			return
+		}
+		if hasAttr(n, "selected") {
+			last = n
+		}
+		if first == nil && !disabled && !hasAttr(n, "disabled") {
+			first = n
+		}
+	}
+	for c := range sel.ChildNodes() {
+		visit(c, false)
+		if isHTML(c, "optgroup") {
+			disabled := hasAttr(c, "disabled")
+			for o := range c.ChildNodes() {
+				visit(o, disabled)
+			}
+		}
+		if !selected && (last != nil || first != nil && first != option) {
+			return false // no need to look at the other options
+		}
+	}
+	if last != nil {
+		return option == last
+	}
+	return option == first
+}
+
+// isHTML reports whether n is an HTML element with the given tag, rather than
+// one from SVG or MathML.
+func isHTML(n *html.Node, tag string) bool {
+	return n != nil && n.Type == html.ElementNode && n.Namespace == "" && n.Data == tag
+}
+
+func hasAttr(n *html.Node, name string) bool {
+	_, ok := dom.Attr(n, name)
+	return ok
 }
 
 // attribute matches elements whose named attribute relates to val as op says.

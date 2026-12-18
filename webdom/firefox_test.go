@@ -181,7 +181,8 @@ func (w *world) arg(s ...string) string {
 
 // selector adds a selector to the arguments.
 func (w *world) selector() string {
-	return w.arg("div", "*", "div span", ".a", "#x", "i", "div > *", "span + span", ":first-child", "template *", "a[")
+	return w.arg("div", "*", "div span", ".a", "#x", "i", "div > *", "span + span", ":first-child", "template *", "a[",
+		":scope", ":scope > *", ":not(:scope)", "* > :scope", ":is(.a, #x) > *", "div:empty")
 }
 
 // force adds an optional boolean to the arguments.

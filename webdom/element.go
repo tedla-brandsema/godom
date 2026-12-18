@@ -244,7 +244,7 @@ func (e *Element) QuerySelectorAll(selector string) ([]*Element, error) {
 // template makes no difference: elements around the template count too.
 func (e *Element) Matches(selector string) (bool, error) {
 	n := e.HTMLNode()
-	match, err := css.Compile(selector)
+	match, err := css.CompileScoped(selector, n)
 	if err != nil {
 		return false, err
 	}
@@ -260,7 +260,7 @@ func (e *Element) Matches(selector string) (bool, error) {
 // doesn't stop at a template, but continues with the elements around it.
 func (e *Element) Closest(selector string) (*Element, error) {
 	n := e.HTMLNode()
-	match, err := css.Compile(selector)
+	match, err := css.CompileScoped(selector, n)
 	if err != nil {
 		return nil, err
 	}

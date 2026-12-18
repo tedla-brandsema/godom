@@ -102,6 +102,24 @@ func Test_selectors(t *testing.T) {
 		t.Errorf("QuerySelectorAll: got %v, %v", all, err)
 	}
 
+	// :scope is the element that the method is called on.
+	nav := a.ParentElement()
+	if all, err := nav.QuerySelectorAll(":scope > a"); len(all) != 1 || all[0] != a || err != nil {
+		t.Errorf("QuerySelectorAll with :scope: got %v, %v", all, err)
+	}
+	if e, err := nav.QuerySelector(":scope"); e != nil || err != nil {
+		t.Errorf("QuerySelector with :scope: got %v, %v", e, err)
+	}
+	if e, err := doc.QuerySelector(":scope"); e != doc.DocumentElement() || err != nil {
+		t.Errorf("Document.QuerySelector with :scope: got %v, %v", e, err)
+	}
+	if ok, err := a.Matches("nav > :scope"); !ok || err != nil {
+		t.Errorf("Matches with :scope: got %v, %v", ok, err)
+	}
+	if e, err := a.Closest(":not(:scope)"); e != nav || err != nil {
+		t.Errorf("Closest with :scope: got %v, %v", e, err)
+	}
+
 	_, err := doc.QuerySelector("a[")
 	assertErr(t, err, true)
 	_, err = doc.QuerySelectorAll("a[")

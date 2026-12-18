@@ -22,6 +22,20 @@ func Example() {
 	// Output: Home
 }
 
+func ExampleCompileScoped() {
+	doc, err := html.Parse(strings.NewReader(`<ul><li>1<ul><li>1.1</li></ul></li><li>2</li></ul>`))
+	if err != nil {
+		log.Fatal(err)
+	}
+	list := dom.FindNode(doc, dom.ByTag("ul"))
+	match, err := css.CompileScoped(":scope > li", list)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Println(len(dom.FindNodes(list, match)), "of", len(dom.FindNodes(list, dom.ByTag("li"))))
+	// Output: 2 of 3
+}
+
 func ExampleCompile() {
 	_, err := css.Compile("a:hover")
 	fmt.Println(err)
