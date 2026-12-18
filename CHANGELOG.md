@@ -11,6 +11,8 @@ contain breaking changes, which are marked as such.
 
 - Package `css`, which compiles CSS selectors to matchers: `css.Compile` and
   `css.MustCompile`.
+- Package `webdom`, which offers the DOM with types and methods named after those
+  in the browser.
 
 ## [0.1.0] - 2026-12-18
 

@@ -151,6 +151,30 @@ rendered, but that doesn't make every value safe: a link can still point to a
 `SetInnerHTML` adds whatever markup it is given, including scripts.
 If you handle untrusted input, sanitize the rendered output.
 
+## For those who know the DOM from JavaScript
+
+The `webdom` package has types and methods named after those in the browser:
+
+```go
+import "github.com/tedla-brandsema/godom/webdom"
+
+// error handling is left out here
+doc, err := webdom.Parse(strings.NewReader(`<nav><a href="/">Home</a></nav>`))
+link, err := doc.QuerySelector("nav > a")
+link.ClassList().Add("active")
+badge := doc.CreateElement("b")
+badge.SetTextContent("new")
+link.After(badge)
+// <nav><a href="/" class="active">Home</a><b>new</b></nav>
+```
+
+Where the browser throws an exception, methods return an error. If nothing is
+found they return nil, and calling a method on nil panics. The package
+documentation lists the other differences.
+
+Elements are `*html.Node` under another name. `HTMLNode` and `AsElement` convert
+between the two, so `webdom` can be combined with the rest of this module.
+
 ## License
 
 [MIT](LICENSE)
