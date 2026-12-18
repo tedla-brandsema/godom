@@ -20,19 +20,27 @@ func getChildNodes(n *html.Node, skipEmpty bool) []*html.Node {
 			if len(data) <= 0 {
 				continue
 			}
-
-			nodes = append(nodes, c)
 		}
+
+		nodes = append(nodes, c)
 	}
 
 	return nodes
 }
 
-func replaceNode(context, new, old *html.Node) {
-	context.InsertBefore(new, old)
-	if old.Parent != nil {
-		old.Parent.RemoveChild(old)
+// replaceNode puts newNode in oldNode's place in the tree and detaches oldNode.
+// If newNode is already attached somewhere, it is moved. It does nothing if
+// either node is nil, both are the same node, or oldNode has no parent.
+func replaceNode(newNode, oldNode *html.Node) {
+	if newNode == nil || oldNode == nil || newNode == oldNode || oldNode.Parent == nil {
+		return
 	}
+	if newNode.Parent != nil {
+		newNode.Parent.RemoveChild(newNode)
+	}
+	parent := oldNode.Parent
+	parent.InsertBefore(newNode, oldNode)
+	parent.RemoveChild(oldNode)
 }
 
 func appendNodes(dst *html.Node, nodes ...*html.Node) {
@@ -103,7 +111,11 @@ func getAttrValFromNode(key string, node *html.Node) string {
 }
 
 // ReparentChildren reparents all of src's child nodes to dst.
+// It does nothing if dst and src are the same node.
 func ReparentChildren(dst, src *html.Node) {
+	if dst == src {
+		return
+	}
 	for {
 		child := src.FirstChild
 		if child == nil {
@@ -114,20 +126,21 @@ func ReparentChildren(dst, src *html.Node) {
 	}
 }
 
-// Clone returns a new node with the same type, data and attributes.
+// Clone returns a new node with the same type, data, namespace and attributes.
 // The clone has no parent, no siblings and no children.
 func Clone(n *html.Node) *html.Node {
 	m := &html.Node{
-		Type:     n.Type,
-		DataAtom: n.DataAtom,
-		Data:     n.Data,
-		Attr:     make([]html.Attribute, len(n.Attr)),
+		Type:      n.Type,
+		DataAtom:  n.DataAtom,
+		Data:      n.Data,
+		Namespace: n.Namespace,
+		Attr:      make([]html.Attribute, len(n.Attr)),
 	}
 	copy(m.Attr, n.Attr)
 	return m
 }
 
-// Copy returns a new node with the same type, data and attributes and children
+// Copy returns a new node with the same type, data, namespace, attributes and children.
 // The copy has no parent and no siblings.
 func Copy(n *html.Node) *html.Node {
 	clone := Clone(n)
