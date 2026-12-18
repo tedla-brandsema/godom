@@ -30,16 +30,33 @@
 //
 // # Differences from the browser
 //
-//   - Methods return an error where the browser throws an exception. The tree is
-//     then left unchanged.
+// The methods that differ from their counterpart say so in their documentation.
+// In general:
+//
+//   - Methods return an error where the browser throws an exception, and then
+//     leave the tree unchanged. Only CreateElement panics, so that its result can
+//     be used directly.
 //   - Methods that find nothing return nil. Calling a method on nil panics.
+//   - Methods that insert or remove a node don't return it.
 //   - Slices of elements don't update themselves when the tree changes.
+//
+// Elements:
+//
 //   - Void elements such as br can't be given children.
+//   - Names of elements and attributes that would result in broken HTML, such as
+//     those with quotes, are invalid.
 //   - There is no content property for template elements. Their contents are
 //     their children instead. Searches, TextContent, Contains and IsConnected
-//     do treat them as separate from the document.
+//     do treat them as separate from the document, but Closest, Matches,
+//     ParentElement and IsEqualNode don't.
+//
+// HTML and selectors:
+//
 //   - HTML is written slightly differently, such as <br/> for <br>.
-//   - Selectors are limited to what package css supports.
+//   - The contents of noscript elements are parsed as text, as on a page with
+//     scripting enabled.
+//   - Selectors are limited to what package css supports, and have to be
+//     complete: browsers add a missing closing bracket at the end.
 //
 // Like package dom, this package does not sanitize.
 package webdom

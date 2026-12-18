@@ -13,6 +13,9 @@ import (
 type Document html.Node
 
 // Parse parses an HTML document.
+//
+// Unlike in the browser, the contents of noscript elements are always parsed as
+// text, as on a page with scripting enabled. DOMParser parses them as elements.
 func Parse(r io.Reader) (*Document, error) {
 	n, err := html.Parse(r)
 	if err != nil {
@@ -46,6 +49,8 @@ func (d *Document) DocumentElement() *Element {
 func (d *Document) Head() *Element { return d.section("head") }
 
 // Body returns the body element, or nil if there is none.
+//
+// Unlike in the browser, a frameset element is not returned as the body.
 func (d *Document) Body() *Element { return d.section("body") }
 
 func (d *Document) section(tag string) *Element {
@@ -102,6 +107,8 @@ func (d *Document) HTML() (string, error) { return dom.RenderNode(d.HTMLNode()) 
 func (d *Document) Contains(other Node) bool { return contains(d.HTMLNode(), htmlNode(other)) }
 
 // IsEqualNode reports whether other is a document with the same content.
+//
+// Unlike in the browser, the contents of templates are compared too.
 func (d *Document) IsEqualNode(other Node) bool { return isEqual(d.HTMLNode(), htmlNode(other)) }
 
 // GetElementByID returns the first element with the given id, or nil if there
@@ -116,18 +123,28 @@ func (d *Document) GetElementByID(id string) *Element {
 
 // QuerySelector returns the first element that matches the selector, or nil if
 // there is none. It returns an error if the selector is invalid.
+//
+// Unlike in the browser, only the selectors that package css supports are
+// valid, and an invalid one is an error instead of an exception.
 func (d *Document) QuerySelector(selector string) (*Element, error) {
 	return querySelector(d.HTMLNode(), selector)
 }
 
 // QuerySelectorAll returns all elements that match the selector, in document
 // order. It returns an error if the selector is invalid.
+//
+// Unlike in the browser, only the selectors that package css supports are
+// valid, and an invalid one is an error instead of an exception.
 func (d *Document) QuerySelectorAll(selector string) ([]*Element, error) {
 	return querySelectorAll(d.HTMLNode(), selector)
 }
 
 // CreateElement returns a new element that is not in the document yet. The tag
 // is lowercased. It panics if the tag is not a valid name.
+//
+// Unlike in the browser, an invalid name is a panic instead of an exception,
+// and only names that start with an ASCII letter and have no quotes, < or = are
+// valid.
 func (d *Document) CreateElement(tag string) *Element {
 	d.HTMLNode() // panics on nil
 	if !isValidTag(tag) {

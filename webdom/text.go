@@ -43,6 +43,9 @@ func (t *Text) IsConnected() bool { return isConnected(t.HTMLNode()) }
 func (t *Text) IsEqualNode(other Node) bool { return isEqual(t.HTMLNode(), htmlNode(other)) }
 
 // ParentElement returns the parent, or nil if that is not an element.
+//
+// Unlike in the browser, the parent of text directly inside a template is that
+// template instead of null.
 func (t *Text) ParentElement() *Element { return AsElement(t.HTMLNode().Parent) }
 
 // NextElementSibling returns the nearest element after t, or nil if there is
@@ -58,12 +61,21 @@ func (t *Text) PreviousElementSibling() *Element {
 }
 
 // Before is like [Element.Before].
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, see [Element.Before].
 func (t *Text) Before(nodes ...Node) error { return before(t.HTMLNode(), htmlNodes(nodes)) }
 
 // After is like [Element.After].
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, see [Element.After].
 func (t *Text) After(nodes ...Node) error { return after(t.HTMLNode(), htmlNodes(nodes)) }
 
 // ReplaceWith is like [Element.ReplaceWith].
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, see [Element.ReplaceWith].
 func (t *Text) ReplaceWith(nodes ...Node) error {
 	return replaceWith(t.HTMLNode(), htmlNodes(nodes))
 }

@@ -12,12 +12,22 @@ import (
 
 // Append moves nodes to the end of the element. It returns an error if one of
 // them can't be moved there, for example because it contains the element.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string. Void elements such as br can't be given children, and
+// nodes added to a template become part of its contents.
 func (e *Element) Append(nodes ...Node) error {
 	return insert(e.HTMLNode(), htmlNodes(nodes), nil, nil)
 }
 
 // Prepend moves nodes to the start of the element. It returns an error if one
 // of them can't be moved there, for example because it contains the element.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string. Void elements such as br can't be given children, and
+// nodes added to a template become part of its contents.
 func (e *Element) Prepend(nodes ...Node) error {
 	n, list := e.HTMLNode(), htmlNodes(nodes)
 	return insert(n, list, skip(n.FirstChild, list), nil)
@@ -26,6 +36,11 @@ func (e *Element) Prepend(nodes ...Node) error {
 // Before moves nodes to directly before the element. It does nothing if the
 // element has no parent, and returns an error if one of the nodes can't be moved
 // there.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string. Placing the root element next to itself does nothing
+// instead of failing.
 func (e *Element) Before(nodes ...Node) error {
 	return before(e.HTMLNode(), htmlNodes(nodes))
 }
@@ -33,6 +48,11 @@ func (e *Element) Before(nodes ...Node) error {
 // After moves nodes to directly after the element. It does nothing if the
 // element has no parent, and returns an error if one of the nodes can't be moved
 // there.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string. Placing the root element next to itself does nothing
+// instead of failing.
 func (e *Element) After(nodes ...Node) error {
 	return after(e.HTMLNode(), htmlNodes(nodes))
 }
@@ -40,6 +60,10 @@ func (e *Element) After(nodes ...Node) error {
 // ReplaceWith puts nodes in the place of the element. It does nothing if the
 // element has no parent, and returns an error if one of the nodes can't be moved
 // there.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string.
 func (e *Element) ReplaceWith(nodes ...Node) error {
 	return replaceWith(e.HTMLNode(), htmlNodes(nodes))
 }
@@ -49,11 +73,19 @@ func (e *Element) Remove() { dom.RemoveNode(e.HTMLNode()) }
 
 // AppendChild moves child to the end of the element. It returns an error if it
 // can't be moved there, for example because it contains the element.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception,
+// and doesn't return the child. That goes for void elements such as br too, and
+// a node added to a template becomes part of its contents.
 func (e *Element) AppendChild(child Node) error { return e.Append(child) }
 
 // InsertBefore moves child to directly before ref, or to the end of the element
 // if ref is nil. It returns an error if ref is not a child of the element, or if
 // child can't be moved there.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception,
+// and doesn't return the child. That goes for void elements such as br too, and
+// a node added to a template becomes part of its contents.
 func (e *Element) InsertBefore(child, ref Node) error {
 	n, list, r := e.HTMLNode(), htmlNodes([]Node{child}), htmlNode(ref)
 	if r != nil && r.Parent != n {
@@ -64,6 +96,9 @@ func (e *Element) InsertBefore(child, ref Node) error {
 
 // RemoveChild detaches child from the element. It returns an error if it is not a
 // child of the element.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception,
+// and doesn't return the child.
 func (e *Element) RemoveChild(child Node) error {
 	n, c := e.HTMLNode(), child.HTMLNode()
 	if c.Parent != n {
@@ -76,6 +111,9 @@ func (e *Element) RemoveChild(child Node) error {
 // ReplaceChild puts child in the place of old. The order of the arguments is that
 // of the browser: the new node comes first. It returns an error if old is not a
 // child of the element, or if child can't be moved there.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception,
+// and doesn't return the old child.
 func (e *Element) ReplaceChild(child, old Node) error {
 	n, list, o := e.HTMLNode(), htmlNodes([]Node{child}), old.HTMLNode()
 	if o.Parent != n {
@@ -87,6 +125,11 @@ func (e *Element) ReplaceChild(child, old Node) error {
 // ReplaceChildren replaces all children of the element with nodes. It returns an
 // error if one of them can't be moved there, for example because it contains the
 // element.
+//
+// Unlike in the browser, nodes that can't be moved are an error instead of an
+// exception, and nothing has changed then. Text has to be passed as a [Text]
+// instead of a string. Void elements such as br can't be given children, and
+// nodes added to a template become part of its contents.
 func (e *Element) ReplaceChildren(nodes ...Node) error {
 	n, list := e.HTMLNode(), htmlNodes(nodes)
 	if err := insert(n, list, nil, nil); err != nil {
@@ -110,6 +153,10 @@ func (e *Element) ReplaceChildren(nodes ...Node) error {
 //
 // It returns an error if the position is invalid, or if it is outside the element
 // and that has no parent element. The HTML is not sanitized.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception.
+// Void elements such as br can't be given children, and the contents of
+// noscript elements are always parsed as text.
 func (e *Element) InsertAdjacentHTML(position, s string) error {
 	parent, ref, err := e.adjacent(position)
 	if err != nil {
@@ -133,6 +180,11 @@ func (e *Element) InsertAdjacentHTML(position, s string) error {
 // [Element.InsertAdjacentHTML]. It does nothing if that is outside the element and
 // that has no parent. It returns an error if the position is invalid, or if other
 // can't be moved there.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception,
+// and doesn't return the element. Void elements such as br can't be given
+// children. Placing the root element next to itself does nothing instead of
+// failing.
 func (e *Element) InsertAdjacentElement(position string, other *Element) error {
 	return e.insertAdjacent(position, other.HTMLNode())
 }
@@ -141,6 +193,9 @@ func (e *Element) InsertAdjacentElement(position string, other *Element) error {
 // [Element.InsertAdjacentHTML]. It does nothing if that is outside the element and
 // that has no parent. It returns an error if the position is invalid, or if there
 // can't be text there.
+//
+// Unlike in the browser, it returns an error instead of throwing an exception.
+// Void elements such as br can't be given children.
 func (e *Element) InsertAdjacentText(position, text string) error {
 	return e.insertAdjacent(position, dom.NewText(text))
 }

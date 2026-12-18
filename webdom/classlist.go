@@ -18,6 +18,8 @@ func isSpace(r rune) bool { return strings.ContainsRune(space, r) }
 type ClassList struct{ e *Element }
 
 // Values returns the classes in order, without duplicates.
+//
+// It stands in for looping over classList in the browser.
 func (l ClassList) Values() []string {
 	val, _ := dom.Attr(l.e.HTMLNode(), "class")
 	var classes []string
@@ -36,6 +38,8 @@ func (l ClassList) Contains(class string) bool {
 
 // Add adds the classes the element doesn't have yet. It returns an error, and
 // adds none of them, if one is empty or contains whitespace.
+//
+// Unlike in the browser, an invalid class is an error instead of an exception.
 func (l ClassList) Add(classes ...string) error {
 	if err := checkClasses(classes); err != nil {
 		return err
@@ -52,6 +56,8 @@ func (l ClassList) Add(classes ...string) error {
 
 // Remove removes the given classes. It returns an error, and removes none of
 // them, if one is empty or contains whitespace.
+//
+// Unlike in the browser, an invalid class is an error instead of an exception.
 func (l ClassList) Remove(classes ...string) error {
 	if err := checkClasses(classes); err != nil {
 		return err
@@ -66,6 +72,8 @@ func (l ClassList) Remove(classes ...string) error {
 // force, it only adds it if that is true, and only removes it if that is false. It
 // reports whether the element has the class now, and returns an error if the class
 // is empty or contains whitespace.
+//
+// Unlike in the browser, an invalid class is an error instead of an exception.
 func (l ClassList) Toggle(class string, force ...bool) (bool, error) {
 	has := l.Contains(class)
 	if err := checkClasses([]string{class}); err != nil {
@@ -86,6 +94,8 @@ func (l ClassList) Toggle(class string, force ...bool) (bool, error) {
 
 // Replace puts class in the place of old, and reports whether the element had
 // that. It returns an error if either is empty or contains whitespace.
+//
+// Unlike in the browser, an invalid class is an error instead of an exception.
 func (l ClassList) Replace(old, class string) (bool, error) {
 	if err := checkClasses([]string{old, class}); err != nil {
 		return false, err

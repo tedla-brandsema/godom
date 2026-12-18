@@ -13,6 +13,9 @@ import (
 type Dataset struct{ e *Element }
 
 // Get returns the value with the given name, and whether there is one.
+//
+// Unlike in the browser, a missing value is reported by the second result
+// instead of by undefined.
 func (d Dataset) Get(name string) (string, bool) {
 	attr, ok := dataAttr(name)
 	if !ok {
@@ -23,6 +26,9 @@ func (d Dataset) Get(name string) (string, bool) {
 
 // Set sets the value with the given name. It returns an error if the name is
 // invalid, such as user-id instead of userId.
+//
+// Unlike in the browser, an invalid name is an error instead of an exception,
+// and names with quotes, < or control characters are invalid too.
 func (d Dataset) Set(name, value string) error {
 	attr, ok := dataAttr(name)
 	if !ok || !dom.SetAttr(d.e.HTMLNode(), attr, value) {
@@ -39,6 +45,8 @@ func (d Dataset) Delete(name string) {
 }
 
 // All returns a copy of all values by name.
+//
+// It stands in for looping over dataset in the browser.
 func (d Dataset) All() map[string]string {
 	all := make(map[string]string)
 	for _, a := range d.e.HTMLNode().Attr {
