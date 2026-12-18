@@ -37,3 +37,13 @@ func Test_attrs_namespace(t *testing.T) {
 	RemoveAttr(use, "xlink:href")
 	assertRender(t, use, `<use href="#c"></use>`)
 }
+
+func Test_SetAttr_invalid(t *testing.T) {
+	n := elem("a")
+	for _, name := range []string{"", "a b", "a=b", "a>", "a/b", `a"`, "a\n"} {
+		assertOK(t, SetAttr(n, name, "x"), false)
+	}
+	assertOK(t, SetAttr(nil, "id", "x"), false)
+	assertOK(t, SetAttr(parseBody(t, "text").FirstChild, "id", "x"), false)
+	assertRender(t, n, "<a></a>")
+}

@@ -169,15 +169,20 @@ func Test_UnwrapNode(t *testing.T) {
 }
 
 func Test_SetText(t *testing.T) {
-	body := parseBody(t, "<p>a<b>c</b></p>")
+	body := parseBody(t, "<p>a<b>c</b></p><br><!--c-->")
 	p := body.FirstChild
-	SetText(p, "1 < 2")
-	assertRender(t, body, "<body><p>1 &lt; 2</p></body>")
-	SetText(p.FirstChild, "text node")
-	assertRender(t, body, "<body><p>text node</p></body>")
-	SetText(p, "")
-	SetText(nil, "x")
-	assertRender(t, body, "<body><p></p></body>")
+	assertOK(t, SetText(p, "<script>1</script>"), true)
+	assertOK(t, SetText(body.LastChild, "--><script>"), true)
+	assertRender(t, body, "<body><p>&lt;script&gt;1&lt;/script&gt;</p><br/><!----&gt;<script>--></body>")
+	assertOK(t, SetText(p.FirstChild, "text node"), true)
+	assertRender(t, p, "<p>text node</p>")
+	assertOK(t, SetText(p, ""), true)
+	assertRender(t, p, "<p></p>")
+
+	assertOK(t, SetText(nil, "x"), false)
+	assertOK(t, SetText(p.NextSibling, "x"), false) // void
+	assertOK(t, SetText(&html.Node{Type: html.DocumentNode}, "x"), false)
+	assertOK(t, SetText(&html.Node{Type: html.RawNode}, "x"), false)
 }
 
 func Test_CloneDeep_namespace(t *testing.T) {

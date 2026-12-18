@@ -1,6 +1,10 @@
 package dom
 
-import "golang.org/x/net/html"
+import (
+	"strings"
+
+	"golang.org/x/net/html"
+)
 
 // MoveNode detaches n from its current parent, if any, and inserts it into
 // parent directly before the given child. If before is nil, n is appended.
@@ -141,20 +145,39 @@ func UnwrapNode(n *html.Node) bool {
 // text is empty. If n is itself a text or comment node, its data is set instead.
 //
 // Text is escaped when rendered, except inside elements whose content is raw
-// text, such as script and style. Don't use it on void elements such as br,
-// which can't be rendered with children.
-func SetText(n *html.Node, text string) {
-	if n == nil {
-		return
+// text, such as script and style. Don't use untrusted text there.
+//
+// It reports whether the text was set. The node is left unchanged if it can't
+// hold text, such as a void element like br.
+func SetText(n *html.Node, text string) bool {
+	if n == nil || isVoid(n) {
+		return false
 	}
-	if n.Type == html.TextNode || n.Type == html.CommentNode {
+	switch n.Type {
+	case html.TextNode, html.CommentNode:
 		n.Data = text
-		return
+		return true
+	case html.ElementNode:
+		RemoveChildren(n)
+		if text != "" {
+			n.AppendChild(&html.Node{Type: html.TextNode, Data: text})
+		}
+		return true
 	}
-	RemoveChildren(n)
-	if text != "" {
-		n.AppendChild(&html.Node{Type: html.TextNode, Data: text})
+	return false
+}
+
+// isVoid reports whether n is an element that can't have children.
+func isVoid(n *html.Node) bool {
+	if n.Type != html.ElementNode {
+		return false
 	}
+	switch strings.ToLower(n.Data) {
+	case "area", "base", "br", "col", "embed", "hr", "img", "input", "keygen",
+		"link", "meta", "param", "source", "track", "wbr":
+		return true
+	}
+	return false
 }
 
 // CloneShallow returns a new node with the same type, data, namespace and attributes.

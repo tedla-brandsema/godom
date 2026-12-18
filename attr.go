@@ -2,6 +2,7 @@ package dom
 
 import (
 	"slices"
+	"strings"
 
 	"golang.org/x/net/html"
 )
@@ -13,6 +14,14 @@ func attrName(a html.Attribute) string {
 		return a.Namespace + ":" + a.Key
 	}
 	return a.Key
+}
+
+// isValidAttrName reports whether name can be rendered as an attribute name.
+// Names are rendered without escaping, so others would break the markup.
+func isValidAttrName(name string) bool {
+	return name != "" && !strings.ContainsFunc(name, func(r rune) bool {
+		return r <= ' ' || r == 0x7f || strings.ContainsRune(`"'<>/=`, r)
+	})
 }
 
 // GetAttr returns the value of n's attribute with the given name, and whether
@@ -31,18 +40,23 @@ func GetAttr(n *html.Node, name string) (string, bool) {
 }
 
 // SetAttr sets n's attribute with the given name to val, adding the attribute
-// if it is missing.
-func SetAttr(n *html.Node, name, val string) {
-	if n == nil {
-		return
+// if it is missing. The value is escaped when rendered, but not sanitized: it
+// can still be a javascript: URL, for example.
+//
+// It reports whether the attribute was set, which fails if n is not an element
+// or name is not a valid attribute name.
+func SetAttr(n *html.Node, name, val string) bool {
+	if n == nil || n.Type != html.ElementNode || !isValidAttrName(name) {
+		return false
 	}
 	for i, a := range n.Attr {
 		if attrName(a) == name {
 			n.Attr[i].Val = val
-			return
+			return true
 		}
 	}
 	n.Attr = append(n.Attr, html.Attribute{Key: name, Val: val})
+	return true
 }
 
 // RemoveAttr removes n's attribute with the given name, if present.

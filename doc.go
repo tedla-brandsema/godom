@@ -9,4 +9,8 @@
 //	}
 //	s, err := dom.RenderNode(doc)
 //	// s == "<html><head></head><body><p>Hello</p></body></html>"
+//
+// This package works on nodes and does not sanitize. Callers that handle
+// untrusted input must sanitize it themselves, for example by running the
+// rendered output through an HTML sanitizer.
 package dom
