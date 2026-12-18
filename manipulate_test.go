@@ -6,6 +6,17 @@ import (
 	"golang.org/x/net/html"
 )
 
+func elem(tag string) *html.Node {
+	return &html.Node{Type: html.ElementNode, Data: tag}
+}
+
+func assertOK(t *testing.T, got, want bool) {
+	t.Helper()
+	if got != want {
+		t.Errorf("returned %v, want %v", got, want)
+	}
+}
+
 func Test_MoveNode(t *testing.T) {
 	const doc = "<div><p>a</p><p>b</p></div><section><i></i></section>"
 
@@ -43,6 +54,66 @@ func Test_MoveNode(t *testing.T) {
 	}
 }
 
+func Test_InsertAfter(t *testing.T) {
+	body := parseBody(t, "<p>a</p><p>b</p><p>c</p>")
+	a, c := body.FirstChild, body.LastChild
+	assertOK(t, InsertAfter(a, c), true) // ref is the last child
+	assertRender(t, body, "<body><p>b</p><p>c</p><p>a</p></body>")
+	assertOK(t, InsertAfter(a, body.FirstChild), true)
+	want := "<body><p>b</p><p>a</p><p>c</p></body>"
+	assertRender(t, body, want)
+
+	assertOK(t, InsertAfter(a, body.FirstChild), true) // already in place
+	assertOK(t, InsertAfter(a, a), false)
+	assertOK(t, InsertAfter(nil, a), false)
+	assertOK(t, InsertAfter(a, nil), false)
+	assertOK(t, InsertAfter(a, elem("i")), false) // ref has no parent
+	assertOK(t, InsertAfter(body, a), false)      // ancestor
+	assertRender(t, body, want)
+}
+
+func Test_AppendNodes(t *testing.T) {
+	body := parseBody(t, "<p>a</p><div></div>")
+	p, div := body.FirstChild, body.LastChild
+	assertOK(t, AppendNodes(div, p, elem("i")), true)
+	assertRender(t, body, "<body><div><p>a</p><i></i></div></body>")
+
+	// Invalid nodes are skipped, the rest are still appended.
+	assertOK(t, AppendNodes(div, nil, div, body, elem("b")), false)
+	assertRender(t, body, "<body><div><p>a</p><i></i><b></b></div></body>")
+}
+
+func Test_ReparentChildren(t *testing.T) {
+	body := parseBody(t, "<div><p>a</p><p>b</p></div><section></section>")
+	div, section := body.FirstChild, body.LastChild
+	assertOK(t, ReparentChildren(section, div), true)
+	want := "<body><div></div><section><p>a</p><p>b</p></section></body>"
+	assertRender(t, body, want)
+
+	assertOK(t, ReparentChildren(section, section), false)
+	assertOK(t, ReparentChildren(section.FirstChild, section), false) // descendant
+	assertOK(t, ReparentChildren(section.FirstChild, body), false)    // deeper descendant
+	assertOK(t, ReparentChildren(nil, section), false)
+	assertOK(t, ReparentChildren(section, nil), false)
+	assertRender(t, body, want)
+}
+
+func Test_RemoveNode(t *testing.T) {
+	body := parseBody(t, "<p>a</p><p>b</p>")
+	p := body.FirstChild
+	RemoveNode(p)
+	RemoveNode(p) // already detached
+	RemoveNode(nil)
+	assertRender(t, body, "<body><p>b</p></body>")
+}
+
+func Test_RemoveChildren(t *testing.T) {
+	body := parseBody(t, "<p>a</p>text<p>b</p>")
+	RemoveChildren(body)
+	RemoveChildren(nil)
+	assertRender(t, body, "<body></body>")
+}
+
 func Test_ReplaceNode(t *testing.T) {
 	t.Run("detached new node", func(t *testing.T) {
 		body := parseBody(t, "<div><p>a</p><p>b</p></div>")
@@ -74,15 +145,39 @@ func Test_ReplaceNode(t *testing.T) {
 	})
 }
 
-func Test_ReparentChildren(t *testing.T) {
-	body := parseBody(t, "<div><p>a</p><p>b</p></div><section></section>")
-	ReparentChildren(body.LastChild, body.FirstChild)
-	want := "<body><div></div><section><p>a</p><p>b</p></section></body>"
+func Test_WrapNode(t *testing.T) {
+	body := parseBody(t, "<p>a</p><i>b</i><p>c</p>")
+	i := body.FirstChild.NextSibling
+	assertOK(t, WrapNode(i, elem("div")), true)
+	want := "<body><p>a</p><div><i>b</i></div><p>c</p></body>"
 	assertRender(t, body, want)
 
-	// Same node must return rather than loop forever.
-	ReparentChildren(body.LastChild, body.LastChild)
+	assertOK(t, WrapNode(i, i), false)
+	assertOK(t, WrapNode(i, nil), false)
+	assertOK(t, WrapNode(nil, elem("div")), false)
+	assertOK(t, WrapNode(elem("b"), elem("div")), false) // no parent
+	assertOK(t, WrapNode(i, body), false)                // ancestor
 	assertRender(t, body, want)
+}
+
+func Test_UnwrapNode(t *testing.T) {
+	body := parseBody(t, "<p>a</p><div>x<i>y</i></div><p>b</p>")
+	assertOK(t, UnwrapNode(body.FirstChild.NextSibling), true)
+	assertRender(t, body, "<body><p>a</p>x<i>y</i><p>b</p></body>")
+	assertOK(t, UnwrapNode(nil), false)
+	assertOK(t, UnwrapNode(elem("div")), false)
+}
+
+func Test_SetText(t *testing.T) {
+	body := parseBody(t, "<p>a<b>c</b></p>")
+	p := body.FirstChild
+	SetText(p, "1 < 2")
+	assertRender(t, body, "<body><p>1 &lt; 2</p></body>")
+	SetText(p.FirstChild, "text node")
+	assertRender(t, body, "<body><p>text node</p></body>")
+	SetText(p, "")
+	SetText(nil, "x")
+	assertRender(t, body, "<body><p></p></body>")
 }
 
 func Test_CloneDeep_namespace(t *testing.T) {

@@ -29,40 +29,131 @@ func MoveNode(parent, n, before *html.Node) bool {
 	return true
 }
 
-// ReplaceNode puts newNode in oldNode's place in the tree and detaches oldNode.
-// If newNode is already attached somewhere, it is moved. It does nothing if
-// either node is nil, both are the same node, oldNode has no parent, or newNode
-// is an ancestor of oldNode.
-func ReplaceNode(newNode, oldNode *html.Node) {
-	if oldNode == nil {
-		return
+// InsertAfter moves n to directly after ref, under the same parent.
+//
+// It reports whether n is now directly after ref. The tree is left unchanged if
+// either node is nil, both are the same node, ref has no parent, or n is an
+// ancestor of ref.
+func InsertAfter(n, ref *html.Node) bool {
+	if n == nil || ref == nil || n == ref {
+		return false
 	}
-	if MoveNode(oldNode.Parent, newNode, oldNode) {
-		oldNode.Parent.RemoveChild(oldNode)
+	if ref.NextSibling == n {
+		return true // already in place
 	}
+	return MoveNode(ref.Parent, n, ref.NextSibling)
 }
 
-// AppendNodes appends nodes to dst in order. Like html.Node.AppendChild, it
-// panics if a node already has a parent or siblings; use MoveNode for those.
-func AppendNodes(dst *html.Node, nodes ...*html.Node) {
+// AppendNodes moves nodes to the end of dst, in order.
+//
+// It reports whether all nodes were appended. Nodes that can't be moved to dst,
+// because they are nil, dst itself or an ancestor of dst, are skipped.
+func AppendNodes(dst *html.Node, nodes ...*html.Node) bool {
+	ok := true
 	for _, n := range nodes {
-		dst.AppendChild(n)
+		if !MoveNode(dst, n, nil) {
+			ok = false
+		}
+	}
+	return ok
+}
+
+// ReparentChildren moves all of src's child nodes to the end of dst.
+//
+// It reports whether the children could be moved. Both nodes are left unchanged
+// if either is nil, or dst is src or one of its descendants.
+func ReparentChildren(dst, src *html.Node) bool {
+	if dst == nil || src == nil {
+		return false
+	}
+	for p := dst; p != nil; p = p.Parent {
+		if p == src {
+			return false
+		}
+	}
+	for src.FirstChild != nil {
+		// Can't fail: dst is outside src, so no child of src contains it.
+		MoveNode(dst, src.FirstChild, nil)
+	}
+	return true
+}
+
+// RemoveNode detaches n, along with its descendants, from its parent.
+// It does nothing if n is nil or has no parent.
+func RemoveNode(n *html.Node) {
+	if n == nil || n.Parent == nil {
+		return
+	}
+	n.Parent.RemoveChild(n)
+}
+
+// RemoveChildren detaches all of n's child nodes.
+func RemoveChildren(n *html.Node) {
+	if n == nil {
+		return
+	}
+	for n.FirstChild != nil {
+		n.RemoveChild(n.FirstChild)
 	}
 }
 
-// ReparentChildren reparents all of src's child nodes to dst.
-// It does nothing if dst and src are the same node.
-func ReparentChildren(dst, src *html.Node) {
-	if dst == src {
+// ReplaceNode puts newNode in oldNode's place in the tree and detaches oldNode.
+// If newNode is already attached somewhere, it is moved.
+//
+// It reports whether oldNode was replaced. The tree is left unchanged if either
+// node is nil, both are the same node, oldNode has no parent, or newNode is an
+// ancestor of oldNode.
+func ReplaceNode(newNode, oldNode *html.Node) bool {
+	if oldNode == nil || !MoveNode(oldNode.Parent, newNode, oldNode) {
+		return false
+	}
+	RemoveNode(oldNode)
+	return true
+}
+
+// WrapNode puts wrapper in n's place in the tree and makes n its last child.
+//
+// It reports whether n was wrapped. The tree is left unchanged if either node
+// is nil, both are the same node, n has no parent, or wrapper is an ancestor
+// of n.
+func WrapNode(n, wrapper *html.Node) bool {
+	if n == nil || !MoveNode(n.Parent, wrapper, n) {
+		return false
+	}
+	return MoveNode(wrapper, n, nil)
+}
+
+// UnwrapNode replaces n with its child nodes. A node without children is simply
+// removed. It reports whether n was unwrapped, which fails if n is nil or has
+// no parent.
+func UnwrapNode(n *html.Node) bool {
+	if n == nil || n.Parent == nil {
+		return false
+	}
+	for n.FirstChild != nil {
+		MoveNode(n.Parent, n.FirstChild, n)
+	}
+	RemoveNode(n)
+	return true
+}
+
+// SetText replaces n's child nodes with a single text node, or with nothing if
+// text is empty. If n is itself a text or comment node, its data is set instead.
+//
+// Text is escaped when rendered, except inside elements whose content is raw
+// text, such as script and style. Don't use it on void elements such as br,
+// which can't be rendered with children.
+func SetText(n *html.Node, text string) {
+	if n == nil {
 		return
 	}
-	for {
-		child := src.FirstChild
-		if child == nil {
-			break
-		}
-		src.RemoveChild(child)
-		dst.AppendChild(child)
+	if n.Type == html.TextNode || n.Type == html.CommentNode {
+		n.Data = text
+		return
+	}
+	RemoveChildren(n)
+	if text != "" {
+		n.AppendChild(&html.Node{Type: html.TextNode, Data: text})
 	}
 }
 
