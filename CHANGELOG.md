@@ -1,0 +1,30 @@
+# Changelog
+
+Notable changes to this project are listed here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project uses
+[Semantic Versioning](https://semver.org/). Until v1.0.0, minor versions can
+contain breaking changes, which are marked as such.
+
+## [0.1.0] - 2026-12-18
+
+First release: helpers for working with HTML node trees from
+`golang.org/x/net/html`.
+
+### Added
+
+- Finding nodes: `FindNode`, `FindNodes`, `Closest` and `Walk`.
+- Matchers to search with: `ByTag`, `ByID`, `ByClass`, `ByAttr`, `ByAttrVal`,
+  `MatchAll` and `Inside`. Any `func(*html.Node) bool` works as a `Matcher`.
+- Stepping through elements without text and comments: `ChildElements`,
+  `FirstElement`, `LastElement`, `NextElement` and `PrevElement`.
+- Moving and removing nodes: `MoveNode`, `MoveChildren`, `InsertBefore`,
+  `InsertAfter`, `PrependNodes`, `AppendNodes`, `ReplaceNode`, `WrapNode`,
+  `UnwrapNode`, `RemoveNode`, `RemoveChildren` and `Contains`.
+- Reading and changing attributes and classes: `Attr`, `SetAttr`, `RemoveAttr`,
+  `HasClass`, `AddClass` and `RemoveClass`.
+- Reading and changing content: `Text`, `SetText`, `InnerHTML` and
+  `SetInnerHTML`.
+- Creating nodes: `NewElement`, `NewText`, `CloneShallow` and `CloneDeep`.
+- Rendering nodes to a string: `RenderNode`.
+
+[0.1.0]: https://github.com/tedla-brandsema/godom/releases/tag/v0.1.0
