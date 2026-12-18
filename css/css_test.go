@@ -96,7 +96,38 @@ func Test_Compile(t *testing.T) {
 		{"li:is(.first, .last)", "l1 l3"},
 		{":IS(ul, nav) > :is(li:not(.first))", "l2 l3"},
 		{":is(li > b) a", "a3"},
+		{"li:where(.first, .last)", "l1 l3"},
 		{"p:empty", "p1 p2 1.a é"},
+
+		{":root > body", "body"},
+		{":not(:root) > nav", "nav"},
+		{"a:only-child", "a1 a2 a3"},
+		{"li:only-child", ""},
+		{"li:nth-last-child(1)", "l3"},
+		{"li:nth-last-child(n+2)", "l1 l2"},
+		{"body > :first-of-type", "nav p1 svg"},
+		{"body > :last-of-type", "nav 1.a é svg"},
+		{"body > :only-of-type", "nav svg"},
+		{"p:nth-of-type(2)", "p2"},
+		{"p:nth-of-type(odd)", "p1 1.a é"},
+		{"p:nth-last-of-type(-n+2)", "p2 1.a é"},
+
+		{"li:has(b)", "l3"},
+		{"li:has(> a)", "l1 l2"},
+		{"li:has(b, .x)", "l1 l3"},
+		{"li:not(:has(b))", "l1 l2"},
+		{"li:has(+ .last)", "l2"},
+		{"li:has(~ .last)", "l1 l2"},
+		{"li:has(+ li + li)", "l1"},
+		{"li:has(+ li > a)", "l1"},
+		{"li:has(~ li a)", "l1 l2"},
+		{"li:has(~ li > b > a)", "l1 l2"},
+		{"ul:has(> li + li > b)", "ul"},
+		{"ul:has(> li + .last)", "ul"},
+		{"ul:has(nav a)", ""}, // the nav has to be inside the ul
+		{"ul:has(:is(nav a))", "ul"},
+		{":has(> p)", "body"},
+		{"li:has(b) a", "a3"},
 		{"li:empty", ""},
 		{":scope", ""}, // the html element, which FindNodes finds without an id
 		{":scope > body", "body"},
@@ -129,6 +160,9 @@ func Test_Compile_invalid(t *testing.T) {
 		"[a='b\n']", "[a=b x]", "[a=b is]", "[a=b i s]", "[a='b'", `[a='b\`, "[a b]",
 		":", "::before", ":hover", ":nope(a)", ":not", ":not()", ":not(a",
 		":not(a,)", ":first-child()", ":is", ":is()", ":is(a", ":is(a, :hover)",
+		":where()", ":where(a, :hover)", ":has", ":has()", ":has(a", ":has(>)",
+		":has(> > a)", ":has(a, )", ":has(a:has(b))", ":has(:not(:has(b)))", "> a:has(b)",
+		":root()", ":only-child()", ":nth-last-child", ":nth-of-type(a)", ":nth-of-type(2 of a)",
 		":empty()", ":checked()", ":scope()", ":scope(a)", ":nth-child", ":nth-child()",
 		":nth-child(2", ":nth-child(a)", ":nth-child(2 n)", ":nth-child(2n 1)",
 		":nth-child(2n + -1)", ":nth-child(+ 2)", ":nth-child(2 of a)",
@@ -177,6 +211,24 @@ func Test_checked(t *testing.T) {
 	}
 	if MustCompile(":checked")(dom.NewElement("option")) {
 		t.Error("an option without a parent is checked")
+	}
+}
+
+func Test_forms(t *testing.T) {
+	doc := parse(t, `<form id="form" disabled required><input id="1"><input id="2" disabled required>
+		<input id="3" type="Hidden" required><textarea id="4" required></textarea><button id="5" required></button>
+		<select id="6" disabled><option id="7"><option id="8" disabled><optgroup id="9" disabled><option id="10"></optgroup></select>
+		<fieldset id="11" disabled><legend id="12"><input id="13"></legend><legend><input id="14"></legend>
+			<fieldset id="15"><legend><input id="16"></legend></fieldset><select id="17"><option id="18"></select></fieldset></form>`)
+	for selector, want := range map[string]string{
+		":disabled": "2 6 8 9 10 11 14 15 16 17",
+		":enabled":  "1 3 4 5 7 13 18",
+		":required": "2 4",
+		":optional": "1 6 13 14 16 17",
+	} {
+		if got := ids(dom.FindNodes(doc, MustCompile(selector))); got != want {
+			t.Errorf("%s: got %q, want %q", selector, got, want)
+		}
 	}
 }
 
@@ -258,10 +310,22 @@ func Test_deep(t *testing.T) {
 	if !MustCompile(strings.Repeat("div ", 20) + "div")(n) {
 		t.Error("didn't match")
 	}
+
+	root := n
+	for root.Parent != nil {
+		root = root.Parent
+	}
+	if MustCompile(":has(p " + strings.Repeat("div ", 20) + "div)")(root) {
+		t.Error(":has() matched")
+	}
+	if !MustCompile(":has(" + strings.Repeat("div ", 20) + "div)")(root) {
+		t.Error(":has() didn't match")
+	}
 }
 
 func Fuzz_Compile(f *testing.F) {
-	for _, s := range []string{"a > b.c#d[e~='f' i]", ":not(a, b):nth-child(2n+1)", ":scope :is(a, :empty):checked", `\31 a`, "[a='\\"} {
+	for _, s := range []string{"a > b.c#d[e~='f' i]", ":not(a, b):nth-child(2n+1)", ":scope :is(a, :empty):checked",
+		":has(> a ~ b c):nth-last-of-type(2):disabled", `\31 a`, "[a='\\"} {
 		f.Add(s)
 	}
 	doc := parse(f, page)

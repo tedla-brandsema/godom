@@ -25,7 +25,8 @@ func Benchmark_FindNodes(b *testing.B) {
 			dom.FindNodes(doc, dom.ByTag("a"))
 		}
 	})
-	for _, s := range []string{"a", "a.external", "nav a", "nav > a", "article h2 + p a[href]"} {
+	for _, s := range []string{"a", "a.external", "nav a", "nav > a", "article h2 + p a[href]",
+		"article:has(a)", "article:has(> p > b)", "article:has(video)", ":has(video)", "h2:has(+ p)"} {
 		match := MustCompile(s)
 		b.Run(s, func(b *testing.B) {
 			b.ReportAllocs()

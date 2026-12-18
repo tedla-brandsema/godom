@@ -17,6 +17,7 @@ type parser struct {
 	s     string
 	pos   int
 	scope *html.Node // what :scope matches, see CompileScoped
+	inHas bool       // whether this is inside :has()
 }
 
 // peek returns the next byte, or 0 at the end.
@@ -63,11 +64,12 @@ func (p *parser) unexpected(want string) error {
 }
 
 // parseList parses a comma-separated list, up to the end or, if nested, up to
-// and including a closing parenthesis.
-func (p *parser) parseList(nested bool) (list, error) {
+// and including a closing parenthesis. The selectors in a relative list can start
+// with a combinator, as in :has().
+func (p *parser) parseList(nested, relative bool) (list, error) {
 	var l list
 	for {
-		c, err := p.parseComplex()
+		c, err := p.parseComplex(relative)
 		if err != nil {
 			return nil, err
 		}
@@ -85,17 +87,27 @@ func (p *parser) parseList(nested bool) (list, error) {
 }
 
 // parseComplex parses compounds and the combinators between them, including any
-// whitespace around them.
-func (p *parser) parseComplex() (complexSelector, error) {
+// whitespace around them. A relative selector gets an anchor as first compound.
+func (p *parser) parseComplex(relative bool) (complexSelector, error) {
 	var c complexSelector
 	var combinator byte
 	p.skipSpace()
+	if relative {
+		c = append(c, compound{isAnchor: true})
+		combinator = ' '
+		switch next := p.peek(); next {
+		case '>', '+', '~':
+			combinator = next
+			p.pos++
+			p.skipSpace()
+		}
+	}
 	for {
 		matchers, err := p.parseCompound()
 		if err != nil {
 			return nil, err
 		}
-		c = append(c, compound{combinator, matchers})
+		c = append(c, compound{combinator: combinator, matchers: matchers})
 
 		space := p.skipSpace()
 		switch next := p.peek(); {
@@ -234,23 +246,59 @@ func (p *parser) parsePseudo() (dom.Matcher, error) {
 		return isFirstChild, nil
 	case "last-child":
 		return isLastChild, nil
+	case "only-child":
+		return func(n *html.Node) bool { return isFirstChild(n) && isLastChild(n) }, nil
+	case "first-of-type":
+		return firstOfType, nil
+	case "last-of-type":
+		return lastOfType, nil
+	case "only-of-type":
+		return func(n *html.Node) bool { return firstOfType(n) && lastOfType(n) }, nil
 	case "nth-child()":
-		return p.parseNth()
+		return p.parseNth(name, false, false)
+	case "nth-last-child()":
+		return p.parseNth(name, true, false)
+	case "nth-of-type()":
+		return p.parseNth(name, false, true)
+	case "nth-last-of-type()":
+		return p.parseNth(name, true, true)
+	case "root":
+		return isRoot, nil
 	case "empty":
 		return isEmpty, nil
 	case "checked":
 		return isChecked, nil
+	case "disabled":
+		return isDisabled, nil
+	case "enabled":
+		return func(n *html.Node) bool { return canBeDisabled(n) && !isDisabled(n) }, nil
+	case "required":
+		return func(n *html.Node) bool { return canBeRequired(n) && hasAttr(n, "required") }, nil
+	case "optional":
+		return func(n *html.Node) bool { return canBeRequired(n) && !hasAttr(n, "required") }, nil
 	case "scope":
 		return isScope(p.scope), nil
-	case "is()", "not()":
-		l, err := p.parseList(true)
+	case "is()", "where()", "not()":
+		l, err := p.parseList(true, false)
 		if err != nil {
 			return nil, err
 		}
-		if name == "is()" {
-			return l.match, nil
+		if name == "not()" {
+			return not(l), nil
 		}
-		return not(l), nil
+		return l.match, nil
+	case "has()":
+		if p.inHas {
+			p.pos = start
+			return nil, p.errorf("nested :has()")
+		}
+		p.inHas = true
+		l, err := p.parseList(true, true)
+		p.inHas = false
+		if err != nil {
+			return nil, err
+		}
+		return has(l), nil
 	}
 	p.pos = start
 	return nil, p.errorf("pseudo-class :%s is not supported", name)
@@ -258,8 +306,9 @@ func (p *parser) parsePseudo() (dom.Matcher, error) {
 
 var nthPattern = regexp.MustCompile(`^(?:([+-]?\d*)n(?:[ \t\r\n\f]*([+-])[ \t\r\n\f]*(\d+))?|([+-]?\d+))$`)
 
-// parseNth parses the argument of :nth-child() and the closing parenthesis.
-func (p *parser) parseNth() (dom.Matcher, error) {
+// parseNth parses the argument of the named pseudo-class, such as 2n+1, and the
+// closing parenthesis. See nth for the other parameters.
+func (p *parser) parseNth(name string, fromEnd, ofType bool) (dom.Matcher, error) {
 	arg, _, ok := strings.Cut(p.s[p.pos:], ")")
 	if !ok {
 		p.pos = len(p.s)
@@ -274,7 +323,7 @@ func (p *parser) parseNth() (dom.Matcher, error) {
 	}
 	m := nthPattern.FindStringSubmatch(expr)
 	if m == nil {
-		return nil, p.errorf("invalid or unsupported :nth-child() argument %q", arg)
+		return nil, p.errorf("invalid or unsupported :%s argument %q", name, arg)
 	}
 	step, offset := m[1], m[2]+m[3]
 	switch {
@@ -289,10 +338,10 @@ func (p *parser) parseNth() (dom.Matcher, error) {
 	a, errA := strconv.Atoi(step)
 	b, errB := strconv.Atoi(offset)
 	if err := errors.Join(errA, errB); err != nil {
-		return nil, p.errorf("number out of range in :nth-child() argument %q", arg)
+		return nil, p.errorf("number out of range in :%s argument %q", name, arg)
 	}
 	p.pos += len(arg) + 1
-	return nthChild(a, b), nil
+	return nth(a, b, fromEnd, ofType), nil
 }
 
 // atIdent reports whether an identifier starts here.

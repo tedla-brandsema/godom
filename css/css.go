@@ -10,21 +10,24 @@
 //     optionally with an i or s flag, as in [a=v i]
 //   - Combinators: A B, A > B, A + B and A ~ B
 //   - Lists: A, B
-//   - Pseudo-classes: :is(), :not(), :first-child, :last-child, :nth-child(),
-//     :empty, :checked and :scope
+//   - Logic: :is(), :where(), :not() and :has()
+//   - Position: :root, :scope, :empty, :first-child, :last-child, :only-child,
+//     :nth-child(), :nth-last-child(), :first-of-type, :last-of-type,
+//     :only-of-type, :nth-of-type() and :nth-last-of-type()
+//   - Forms: :checked, :disabled, :enabled, :required and :optional
 //
 // Anything else, such as :hover, is an error rather than a selector that never
 // matches. So is a missing closing bracket, parenthesis or quote at the end of a
-// selector, which browsers add silently. An invalid selector inside :is() is an
-// error too, where browsers skip it.
+// selector, which browsers add silently. An invalid selector inside :is() or
+// :where() is an error too, where browsers skip it.
 //
 // :checked goes by the HTML, as there is no user to change a form: it matches
 // checkboxes and radio buttons with a checked attribute, and the options that are
 // selected when a page loads. Unlike in the browser, it matches every radio
 // button with that attribute, also if several are in the same group.
 //
-// :empty doesn't match a template with contents, which it does in the browser.
-// Here the contents are children of the template.
+// The contents of a template are its children here, unlike in the browser. So
+// :empty doesn't match a template with contents, and :has() looks inside it.
 //
 // As in the browser, ancestors and siblings outside the root of a search count:
 // searching inside a nav for "nav a" finds its links.
@@ -57,7 +60,7 @@ func Compile(selector string) (dom.Matcher, error) {
 // document.
 func CompileScoped(selector string, scope *html.Node) (dom.Matcher, error) {
 	p := parser{s: selector, scope: scope}
-	list, err := p.parseList(false)
+	list, err := p.parseList(false, false)
 	if err != nil {
 		return nil, fmt.Errorf("css: invalid selector %q: %w", selector, err)
 	}

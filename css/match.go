@@ -17,7 +17,7 @@ func (l list) match(n *html.Node) bool {
 		return false
 	}
 	for _, c := range l {
-		if c.match(n, len(c)-1) == matches {
+		if c.match(n, len(c)-1, nil) == matches {
 			return true
 		}
 	}
@@ -32,6 +32,7 @@ type complexSelector []compound
 type compound struct {
 	combinator byte // how it relates to the previous compound: ' ', '>', '+' or '~'
 	matchers   []dom.Matcher
+	isAnchor   bool // stands for the element that :has() applies to
 }
 
 func (c compound) match(n *html.Node) bool {
@@ -56,9 +57,10 @@ const (
 )
 
 // match reports whether n matches c up to and including compound i. It works
-// from right to left, as n is what the last compound has to match.
-func (c complexSelector) match(n *html.Node, i int) result {
-	if !c[i].match(n) {
+// from right to left, as n is what the last compound has to match. The anchor is
+// only used inside :has().
+func (c complexSelector) match(n *html.Node, i int, anchor *html.Node) result {
+	if c[i].isAnchor && n != anchor || !c[i].match(n) {
 		return fails
 	}
 	if i == 0 {
@@ -70,23 +72,23 @@ func (c complexSelector) match(n *html.Node, i int) result {
 		if p == nil {
 			return failsAll
 		}
-		return c.match(p, i-1)
+		return c.match(p, i-1, anchor)
 	case '+':
 		p := dom.PrevElement(n)
 		if p == nil {
 			return failsSibling
 		}
-		return c.match(p, i-1)
+		return c.match(p, i-1, anchor)
 	case '~':
 		for p := dom.PrevElement(n); p != nil; p = dom.PrevElement(p) {
-			if r := c.match(p, i-1); r != fails {
+			if r := c.match(p, i-1, anchor); r != fails {
 				return r
 			}
 		}
 		return failsSibling
 	default:
 		for p := parentElement(n); p != nil; p = parentElement(p) {
-			if r := c.match(p, i-1); r == matches || r == failsAll {
+			if r := c.match(p, i-1, anchor); r == matches || r == failsAll {
 				return r
 			}
 		}
@@ -105,13 +107,35 @@ func isFirstChild(n *html.Node) bool { return dom.PrevElement(n) == nil }
 
 func isLastChild(n *html.Node) bool { return dom.NextElement(n) == nil }
 
-// nthChild matches elements whose position among their siblings, counting from
-// 1, is a*k+b for some k >= 0.
-func nthChild(a, b int) dom.Matcher {
+func isRoot(n *html.Node) bool { return n.Parent != nil && n.Parent.Type == html.DocumentNode }
+
+var (
+	firstOfType = nth(0, 1, false, true)
+	lastOfType  = nth(0, 1, true, true)
+)
+
+// sibling returns the next or previous sibling.
+func sibling(n *html.Node, next bool) *html.Node {
+	if next {
+		return n.NextSibling
+	}
+	return n.PrevSibling
+}
+
+// nth matches elements whose position among their siblings, counting from 1, is
+// a*k+b for some k >= 0. With fromEnd, counting starts at the last sibling. With
+// ofType, only siblings with the same tag count.
+func nth(a, b int, fromEnd, ofType bool) dom.Matcher {
 	return func(n *html.Node) bool {
 		pos := 1
-		for p := dom.PrevElement(n); p != nil; p = dom.PrevElement(p) {
+		for s := sibling(n, fromEnd); s != nil; s = sibling(s, fromEnd) {
+			if s.Type != html.ElementNode || ofType && (s.Data != n.Data || s.Namespace != n.Namespace) {
+				continue
+			}
 			pos++
+			if a <= 0 && pos > b {
+				return false
+			}
 		}
 		if a == 0 {
 			return pos == b
@@ -124,12 +148,72 @@ func not(l list) dom.Matcher {
 	return func(n *html.Node) bool { return !l.match(n) }
 }
 
+// has matches elements from which one of the relative selectors leads to another
+// element.
+func has(l list) dom.Matcher {
+	return func(n *html.Node) bool {
+		for _, c := range l {
+			if c.matchFrom(n) {
+				return true
+			}
+		}
+		return false
+	}
+}
+
+// matchFrom reports whether any element matches c, which is a relative selector,
+// with the given anchor. It only tries elements that the combinators can lead to.
+func (c complexSelector) matchFrom(anchor *html.Node) bool {
+	last := len(c) - 1
+	try := func(n *html.Node) bool { return c.match(n, last, anchor) == matches }
+
+	// The combinators up to the first ' ' or '>' lead to following siblings.
+	i, adjacent := 1, true
+	root := anchor
+	for ; i <= last && (c[i].combinator == '+' || c[i].combinator == '~'); i++ {
+		adjacent = adjacent && c[i].combinator == '+'
+		if root = dom.NextElement(root); root == nil {
+			return false
+		}
+	}
+	below := try
+	if i <= last {
+		childrenOnly := c[i].combinator == '>' && !slices.ContainsFunc(c[i+1:], func(next compound) bool {
+			return next.combinator == ' ' || next.combinator == '>'
+		})
+		below = func(root *html.Node) bool { return anyBelow(root, childrenOnly, try) }
+	}
+	if adjacent {
+		return below(root)
+	}
+	for ; root != nil; root = dom.NextElement(root) {
+		if below(root) {
+			return true
+		}
+	}
+	return false
+}
+
+// anyBelow reports whether a child or, unless childrenOnly is set, any other
+// descendant of root is an element that matches.
+func anyBelow(root *html.Node, childrenOnly bool, match dom.Matcher) bool {
+	if childrenOnly {
+		for c := range root.ChildNodes() {
+			if c.Type == html.ElementNode && match(c) {
+				return true
+			}
+		}
+		return false
+	}
+	return dom.FindNode(root, func(n *html.Node) bool { return n.Type == html.ElementNode && match(n) }) != nil
+}
+
 // isScope matches scope or, if that is not an element, the root element.
 func isScope(scope *html.Node) dom.Matcher {
 	if scope != nil && scope.Type == html.ElementNode {
 		return func(n *html.Node) bool { return n == scope }
 	}
-	return func(n *html.Node) bool { return n.Parent != nil && n.Parent.Type == html.DocumentNode }
+	return isRoot
 }
 
 // isEmpty reports whether n has no elements and no text, not even whitespace.
@@ -174,23 +258,22 @@ func isSelected(option *html.Node) bool {
 	}
 
 	var last, first *html.Node // with a selected attribute, and not disabled
-	visit := func(n *html.Node, disabled bool) {
+	visit := func(n *html.Node) {
 		if !isHTML(n, "option") {
 			return
 		}
 		if hasAttr(n, "selected") {
 			last = n
 		}
-		if first == nil && !disabled && !hasAttr(n, "disabled") {
+		if first == nil && !isDisabled(n) {
 			first = n
 		}
 	}
 	for c := range sel.ChildNodes() {
-		visit(c, false)
+		visit(c)
 		if isHTML(c, "optgroup") {
-			disabled := hasAttr(c, "disabled")
 			for o := range c.ChildNodes() {
-				visit(o, disabled)
+				visit(o)
 			}
 		}
 		if !selected && (last != nil || first != nil && first != option) {
@@ -203,10 +286,53 @@ func isSelected(option *html.Node) bool {
 	return option == first
 }
 
-// isHTML reports whether n is an HTML element with the given tag, rather than
+// canBeRequired reports whether a required attribute has a meaning for n.
+func canBeRequired(n *html.Node) bool {
+	if !isHTML(n, "input") {
+		return isHTML(n, "select", "textarea")
+	}
+	typ, _ := dom.Attr(n, "type")
+	switch lower(typ) {
+	case "hidden", "range", "color", "submit", "image", "reset", "button":
+		return false
+	}
+	return true
+}
+
+func canBeDisabled(n *html.Node) bool {
+	return isHTML(n, "button", "input", "select", "textarea", "fieldset", "optgroup", "option")
+}
+
+// isDisabled reports whether n is disabled, by itself or by what it is in.
+func isDisabled(n *html.Node) bool {
+	if !canBeDisabled(n) {
+		return false
+	}
+	if hasAttr(n, "disabled") {
+		return true
+	}
+	switch n.Data {
+	case "optgroup":
+		return false
+	case "option":
+		return isHTML(n.Parent, "optgroup") && hasAttr(n.Parent, "disabled")
+	}
+	// A fieldset disables everything in it, except what's in its first legend.
+	for c, p := n, n.Parent; p != nil; c, p = p, p.Parent {
+		if isHTML(p, "fieldset") && hasAttr(p, "disabled") && !isFirstLegend(c) {
+			return true
+		}
+	}
+	return false
+}
+
+// isFirstLegend reports whether n is the first legend among its siblings.
+func isFirstLegend(n *html.Node) bool { return isHTML(n, "legend") && firstOfType(n) }
+
+// isHTML reports whether n is an HTML element with one of the tags, rather than
 // one from SVG or MathML.
-func isHTML(n *html.Node, tag string) bool {
-	return n != nil && n.Type == html.ElementNode && n.Namespace == "" && n.Data == tag
+func isHTML(n *html.Node, tags ...string) bool {
+	return n != nil && n.Type == html.ElementNode && n.Namespace == "" && slices.Contains(tags, n.Data)
 }
 
 func hasAttr(n *html.Node, name string) bool {

@@ -75,8 +75,9 @@ func Test_firefox(t *testing.T) {
 					incomplete++
 					continue
 				}
-				// Another one: browsers skip invalid selectors inside :is().
-				if strings.Contains(s, ":is(") {
+				// Another one: browsers skip invalid selectors inside :is() and :where().
+				plain := strings.ReplaceAll(s, `\`, "") // :i\s() is the same as :is()
+				if strings.Contains(plain, ":is(") || strings.Contains(plain, ":where(") {
 					forgiven++
 					continue
 				}
@@ -98,7 +99,7 @@ func Test_firefox(t *testing.T) {
 			}
 		}
 	}
-	t.Logf("seed %d: compared %d selectors on %d pages, %d with matches, %d incomplete, %d invalid in :is(), %d different",
+	t.Logf("seed %d: compared %d selectors on %d pages, %d with matches, %d incomplete, %d invalid in :is() or :where(), %d different",
 		*seed, len(in.Selectors), len(in.Pages), found, incomplete, forgiven, different)
 	if found == 0 {
 		t.Error("no selector matched anything")
@@ -140,7 +141,7 @@ func (g generator) element(depth int) string {
 	return s + "</" + tag + ">"
 }
 
-// form returns form controls for :checked. There is only one radio button, as a
+// form returns form controls for :checked, :disabled and :required. There is only one radio button, as a
 // group of them is a known difference.
 func (g generator) form() string {
 	options := func() string {
@@ -152,11 +153,20 @@ func (g generator) form() string {
 	}
 	s := `<input type="radio"` + g.pick("", " checked") + ">"
 	for range 8 {
-		s += "<input" + g.pick("", ` type="checkbox"`, ` type="CHECKBOX"`, ` type="text"`) + g.pick("", " checked") + ">"
-		s += "<select" + g.pick("", "", " multiple") + g.pick("", "", ` size="0"`, ` size="1"`, ` size="3"`) + ">" +
+		s += "<fieldset" + g.pick("", "", " disabled") + ">" + g.pick("", "<legend><button>b</button></legend>") +
+			g.pick("", "<legend><input><fieldset><input></fieldset></legend>") + "<textarea" + g.state() + "></textarea>"
+		s += `<input type="` + g.pick("", "checkbox", "CHECKBOX", "text", "hidden", "range", "color", "submit",
+			"image", "reset", "button", "date", "file", "number", "nope") + `"` + g.pick("", " checked") + g.state() + ">"
+		s += "<button" + g.state() + ">b</button><output" + g.state() + "></output>"
+		s += "<select" + g.state() + g.pick("", "", " multiple") + g.pick("", "", ` size="0"`, ` size="1"`, ` size="3"`) + ">" +
 			options() + "<optgroup" + g.pick("", " disabled") + ">" + options() + "</optgroup>" + options() + "</select>"
+		s += g.pick("", "</fieldset>")
 	}
 	return s + "<datalist>" + options() + "</datalist>"
+}
+
+func (g generator) state() string {
+	return g.pick("", "", " disabled") + g.pick("", "", " required")
 }
 
 func (g generator) selector(depth int) string {
@@ -191,15 +201,20 @@ func (g generator) simple(depth int) string {
 			g.pick(`""`, "foo", `"foo"`, "'Foo bar'", "en", "EN", "a", "bar", "' '") +
 			g.pick("", " i", " s", "i") + "]"
 	case 5:
-		return g.pick(":first-child", ":last-child", ":nth-child("+g.pick(
+		return g.pick(":first-child", ":last-child", g.pick(":nth-child(", ":nth-last-child(",
+			":nth-of-type(", ":nth-last-of-type(")+g.pick(
 			"odd", "even", "n", "-n+2", "2n+1", "3n - 1", "2", "0", "-2n+5", "+3", "n+2", "2n+ 1",
 			"2n +1", "2n 1", "+ 2", "- n", "n-1", "-n-1", "+n", "1n+0", "--n", "2N+1")+")")
 	}
 	if g.oneIn(2) {
-		return g.pick(":empty", ":checked", ":scope", ":EMPTY")
+		return g.pick(":empty", ":checked", ":scope", ":EMPTY", ":root", ":only-child", ":first-of-type",
+			":last-of-type", ":only-of-type", ":disabled", ":enabled", ":required", ":optional")
+	}
+	if depth > 0 && g.oneIn(2) {
+		return ":has(" + g.pick("", ">", "> ", "+", "~ ") + g.selector(depth-1) + ")"
 	}
 	if depth > 0 {
-		return g.pick(":not(", ":is(") + g.selector(depth-1) + ")"
+		return g.pick(":not(", ":is(", ":where(") + g.selector(depth-1) + ")"
 	}
 	return ".a"
 }

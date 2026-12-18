@@ -48,7 +48,7 @@
 //   - There is no content property for template elements. Their contents are
 //     their children instead. Searches, TextContent, Contains and IsConnected
 //     do treat them as separate from the document, but Closest, Matches,
-//     ParentElement, IsEqualNode and the selector :empty don't.
+//     ParentElement, IsEqualNode and the selectors :empty and :has() don't.
 //
 // HTML and selectors:
 //
@@ -57,7 +57,7 @@
 //     scripting enabled.
 //   - Selectors are limited to what package css supports, and have to be
 //     complete: browsers add a missing closing bracket at the end. See that
-//     package for how :is() and :checked differ.
+//     package for how :is(), :where() and :checked differ.
 //
 // Like package dom, this package does not sanitize.
 package webdom

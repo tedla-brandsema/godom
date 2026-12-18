@@ -9,8 +9,12 @@ contain breaking changes, which are marked as such.
 
 ### Added
 
-- The selectors `:is()`, `:empty`, `:checked` and `:scope`, in both `css` and
-  `webdom`.
+- More selectors, in both `css` and `webdom`:
+  - Logic: `:is()`, `:where()` and `:has()`
+  - Position: `:root`, `:scope`, `:empty`, `:only-child`, `:nth-last-child()`,
+    `:first-of-type`, `:last-of-type`, `:only-of-type`, `:nth-of-type()` and
+    `:nth-last-of-type()`
+  - Forms: `:checked`, `:disabled`, `:enabled`, `:required` and `:optional`
 - `css.CompileScoped`, which sets the element that `:scope` matches.
 
 ### Fixed
