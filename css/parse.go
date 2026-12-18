@@ -193,10 +193,18 @@ func (p *parser) parseAttribute() (dom.Matcher, error) {
 
 	p.skipSpace()
 	var flag byte
-	switch c := p.peek(); c {
-	case 'i', 'I', 's', 'S':
-		flag = c | 0x20 // lowercase
-		p.pos++
+	if p.atIdent() {
+		start := p.pos
+		name, err := p.parseIdent()
+		if err != nil {
+			return nil, err
+		}
+		name = lower(name)
+		if name != "i" && name != "s" {
+			p.pos = start
+			return nil, p.unexpected("a closing bracket")
+		}
+		flag = name[0]
 		p.skipSpace()
 	}
 	if !p.accept(']') {

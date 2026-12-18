@@ -73,6 +73,7 @@ func Test_Compile(t *testing.T) {
 		{"[HREF='/one']", "a1"},
 		{"[rel~=nofollow]", "a2"}, // HTML ignores the case of rel
 		{"[rel~=nofollow s]", ""},
+		{`[rel~=nofollow \53 ]`, ""}, // an escaped S
 		{"svg[viewBox]", "svg"},
 		{"svg[viewbox]", ""},
 		{"svg[type=a]", ""}, // but SVG doesn't ignore the case of type
@@ -116,7 +117,7 @@ func Test_Compile_invalid(t *testing.T) {
 		"", " ", ",", "a,", ",a", "a,,b", ">a", "a >", "a > > b", "a + ~ b",
 		"#", "#1", ".", ".1", "..a", "a..b", "-", "-1", "1a", "a)", "a!", `a\`,
 		"[", "[]", "[a", "[a=]", "[a=b", "[a=1]", "[a!=b]", "[a~b]", "[a='b]",
-		"[a='b\n']", "[a=b x]", "[a=b i s]", "[a='b'", `[a='b\`, "[a b]",
+		"[a='b\n']", "[a=b x]", "[a=b is]", "[a=b i s]", "[a='b'", `[a='b\`, "[a b]",
 		":", "::before", ":hover", ":nope(a)", ":not", ":not()", ":not(a",
 		":not(a,)", ":first-child()", ":nth-child", ":nth-child()",
 		":nth-child(2", ":nth-child(a)", ":nth-child(2 n)", ":nth-child(2n 1)",

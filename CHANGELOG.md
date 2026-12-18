@@ -5,6 +5,12 @@ Notable changes to this project are listed here. The format is based on
 [Semantic Versioning](https://semver.org/). Until v1.0.0, minor versions can
 contain breaking changes, which are marked as such.
 
+## [Unreleased]
+
+### Fixed
+
+- `css` accepts attribute flags that are written with an escape, as browsers do.
+
 ## [0.2.1] - 2026-12-18
 
 ### Changed
@@ -47,6 +53,7 @@ First release: helpers for working with HTML node trees from
 - Creating nodes: `NewElement`, `NewText`, `CloneShallow` and `CloneDeep`.
 - Rendering nodes to a string: `RenderNode`.
 
+[Unreleased]: https://github.com/tedla-brandsema/godom/compare/v0.2.1...HEAD
 [0.2.1]: https://github.com/tedla-brandsema/godom/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/tedla-brandsema/godom/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tedla-brandsema/godom/releases/tag/v0.1.0
