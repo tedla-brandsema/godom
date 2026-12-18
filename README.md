@@ -43,6 +43,46 @@ func main() {
 
 A nil node renders as an empty string.
 
+### Changing nodes
+
+| Function | What it does |
+| --- | --- |
+| `MoveNode(parent, n, before)` | Moves `n` into `parent`, before the given child, or to the end if `before` is nil |
+| `InsertAfter(n, ref)` | Moves `n` to directly after `ref` |
+| `AppendNodes(dst, nodes...)` | Moves nodes to the end of `dst` |
+| `ReparentChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
+| `RemoveNode(n)` | Detaches `n` from its parent |
+| `RemoveChildren(n)` | Detaches all of `n`'s children |
+| `ReplaceNode(newNode, oldNode)` | Puts `newNode` in `oldNode`'s place |
+| `WrapNode(n, wrapper)` | Puts `wrapper` in `n`'s place, with `n` inside it |
+| `UnwrapNode(n)` | Replaces `n` with its children |
+| `SetText(n, text)` | Replaces `n`'s children with text |
+| `CloneShallow(n)` | Copies `n` without its children |
+| `CloneDeep(n)` | Copies `n` and its descendants |
+| `GetAttr(n, name)` | Returns an attribute's value and whether it is present |
+| `SetAttr(n, name, val)` | Sets an attribute, adding it if it is missing |
+| `RemoveAttr(n, name)` | Removes an attribute |
+
+Nodes that are already in a tree are moved, so there is no need to detach them
+first. Functions that can refuse a change, such as moving a node into itself,
+return `false` when they do.
+
+For example, with `p` being the paragraph in `<p>Hello</p>`:
+
+```go
+dom.SetText(p, "1 < 2")
+dom.SetAttr(p, "class", "note")
+dom.WrapNode(p, &html.Node{Type: html.ElementNode, Data: "div"})
+// <div><p class="note">1 &lt; 2</p></div>
+```
+
+### Untrusted input
+
+This package does not sanitize. Text and attribute values are escaped when
+rendered, but that doesn't make every value safe: a link can still point to a
+`javascript:` URL, and text inside `script` and `style` elements is not escaped.
+If you handle untrusted input, sanitize the rendered output.
+
 ## License
 
 [MIT](LICENSE)
