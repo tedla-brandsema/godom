@@ -15,6 +15,13 @@
 //	s, err := dom.RenderNode(doc)
 //	// s == `<html><head></head><body><p class="note">Hello</p></body></html>`
 //
+// # Related packages
+//
+// Package [github.com/tedla-brandsema/godom/css] compiles CSS selectors to
+// matchers, for use with functions such as [FindNodes]. Package
+// [github.com/tedla-brandsema/godom/webdom] offers the DOM with the types and
+// method names known from JavaScript.
+//
 // # Conventions
 //
 // All functions accept nil nodes. How they report problems depends on what they

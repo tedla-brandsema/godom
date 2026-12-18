@@ -3,6 +3,12 @@
 Helpers for working with HTML node trees from
 [`golang.org/x/net/html`](https://pkg.go.dev/golang.org/x/net/html).
 
+| Package | Import path | Use it for |
+| --- | --- | --- |
+| `dom` | `github.com/tedla-brandsema/godom` | Finding, changing, creating and rendering nodes, in Go style |
+| `css` | `github.com/tedla-brandsema/godom/css` | Finding nodes with [CSS selectors](#css-selectors), together with `dom` |
+| `webdom` | `github.com/tedla-brandsema/godom/webdom` | The DOM as you know it [from JavaScript](#for-those-who-know-the-dom-from-javascript), with its types and method names |
+
 ## Install
 
 ```sh
@@ -86,7 +92,8 @@ forms, the combinators (space, `>`, `+` and `~`), lists with commas, `:not()`,
 
 ### Good to know
 
-Searches include the contents of `template` elements, unlike in the browser.
+Searches with `dom` include the contents of `template` elements, also when using
+selectors from `css`. Those with `webdom` don't, as in the browser.
 
 To visit every child, ancestor or descendant, use the `ChildNodes`, `Ancestors`
 and `Descendants` methods of `html.Node`.
@@ -168,9 +175,10 @@ link.After(badge)
 // <nav><a href="/" class="active">Home</a><b>new</b></nav>
 ```
 
-Where the browser throws an exception, methods return an error. If nothing is
-found they return nil, and calling a method on nil panics. The package
-documentation lists the other differences.
+Where the browser throws an exception, methods return an error. Only
+`CreateElement` panics instead, if the name is invalid. If nothing is found, methods
+return nil, and calling a method on nil panics. Every method that differs from its
+counterpart in the browser says so in its documentation.
 
 Elements are `*html.Node` under another name. `HTMLNode` and `AsElement` convert
 between the two, so `webdom` can be combined with the rest of this module.
