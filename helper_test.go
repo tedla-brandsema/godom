@@ -1,7 +1,6 @@
 package dom
 
 import (
-	_ "embed"
 	"strings"
 	"testing"
 

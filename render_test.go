@@ -1,8 +1,6 @@
 package dom
 
 import (
-	_ "embed"
-	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -10,21 +8,31 @@ import (
 	"golang.org/x/net/html"
 )
 
-//go:embed test/index.html
-var idxHTML string
-
 func Test_RenderNode(t *testing.T) {
-	r := strings.NewReader(idxHTML)
-	n, err := html.Parse(r)
-	if err != nil {
-		t.Error(err)
+	tests := []struct{ name, doc, want string }{
+		{"missing tags are added", "<p>a", "<html><head></head><body><p>a</p></body></html>"},
+		{"doctype", "<!DOCTYPE html><p>a</p>", "<!DOCTYPE html><html><head></head><body><p>a</p></body></html>"},
+		{"comment", "<p><!-- a --></p>", "<html><head></head><body><p><!-- a --></p></body></html>"},
+		{"escaping", `<p title="&quot;">&copy; &lt; &amp;</p>`, `<html><head></head><body><p title="&#34;">© &lt; &amp;</p></body></html>`},
+		{"void and empty attribute", "<p><br><input disabled></p>", `<html><head></head><body><p><br/><input disabled=""/></p></body></html>`},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			doc, err := html.Parse(strings.NewReader(tt.doc))
+			if err != nil {
+				t.Fatal(err)
+			}
+			assertRender(t, doc, tt.want)
+		})
 	}
 
-	o, err := RenderNode(n)
-	if err != nil {
-		t.Fatal(err)
+	assertRender(t, nil, "")
+
+	br := elem("br")
+	br.AppendChild(elem("i"))
+	if got, err := RenderNode(br); err == nil || got != "" {
+		t.Errorf("void element with children: got %q, %v", got, err)
 	}
-	fmt.Println(o)
 }
 
 func Test_InnerHTML(t *testing.T) {
@@ -85,7 +93,17 @@ func Test_SetInnerHTML(t *testing.T) {
 // Setting an element's inner HTML to what it already is must change nothing.
 func Test_InnerHTML_roundTrip(t *testing.T) {
 	for _, doc := range []string{
-		idxHTML,
+		`<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><title>Page</title></head>
+<body>
+  <!-- a comment -->
+  <header id="top" class="site-header"><h1>Hello, <em>DOM</em>!</h1>
+    <nav><ul><li class="item active"><a href="/" data-section="home">Home</a></li>
+      <li class="item"><a href="/docs">Docs</a></li></ul></nav></header>
+  <main><p>Some <strong>bold</strong> text.</p><img src="/a.png" alt="An image"><br><p class="empty"></p>
+    <form action="/search"><input name="q" value="initial" disabled><button type="submit">Go</button></form></main>
+  <footer>&copy; 2026 &amp; beyond</footer>
+</body></html>`,
 		"<table><tr><td>a</table><select><option>a</select><pre>\n\na</pre>",
 		"<p></p><script>1 < 2</script><style>a > b</style><textarea>\n\n&lt;</textarea>",
 		"<svg><style>&lt;a&gt;</style><linearGradient/><foreignObject><p>a</p></foreignObject></svg>",
