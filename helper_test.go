@@ -33,7 +33,7 @@ func parseBody(t *testing.T, s string) *html.Node {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return doc.FirstChild.LastChild
+	return doc.LastChild.LastChild // doc.FirstChild can be a doctype
 }
 
 func assertRender(t *testing.T, n *html.Node, want string) {

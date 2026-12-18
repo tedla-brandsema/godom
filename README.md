@@ -48,6 +48,7 @@ A nil node renders as an empty string.
 | Function | What it does |
 | --- | --- |
 | `MoveNode(parent, n, before)` | Moves `n` into `parent`, before the given child, or to the end if `before` is nil |
+| `Contains(ancestor, n)` | Reports whether `n` is `ancestor` or inside it |
 | `InsertAfter(n, ref)` | Moves `n` to directly after `ref` |
 | `AppendNodes(dst, nodes...)` | Moves nodes to the end of `dst` |
 | `ReparentChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
@@ -56,7 +57,12 @@ A nil node renders as an empty string.
 | `ReplaceNode(newNode, oldNode)` | Puts `newNode` in `oldNode`'s place |
 | `WrapNode(n, wrapper)` | Puts `wrapper` in `n`'s place, with `n` inside it |
 | `UnwrapNode(n)` | Replaces `n` with its children |
+| `GetText(n)` | Returns the text of `n` and its descendants |
 | `SetText(n, text)` | Replaces `n`'s children with text |
+| `InnerHTML(n)` | Renders `n`'s children |
+| `SetInnerHTML(n, s)` | Parses `s` and replaces `n`'s children with the result |
+| `NewElement(tag)` | Creates an element |
+| `NewText(text)` | Creates a text node |
 | `CloneShallow(n)` | Copies `n` without its children |
 | `CloneDeep(n)` | Copies `n` and its descendants |
 | `GetAttr(n, name)` | Returns an attribute's value and whether it is present |
@@ -72,7 +78,7 @@ For example, with `p` being the paragraph in `<p>Hello</p>`:
 ```go
 dom.SetText(p, "1 < 2")
 dom.SetAttr(p, "class", "note")
-dom.WrapNode(p, &html.Node{Type: html.ElementNode, Data: "div"})
+dom.WrapNode(p, dom.NewElement("div"))
 // <div><p class="note">1 &lt; 2</p></div>
 ```
 
@@ -81,6 +87,7 @@ dom.WrapNode(p, &html.Node{Type: html.ElementNode, Data: "div"})
 This package does not sanitize. Text and attribute values are escaped when
 rendered, but that doesn't make every value safe: a link can still point to a
 `javascript:` URL, and text inside `script` and `style` elements is not escaped.
+`SetInnerHTML` adds whatever markup it is given, including scripts.
 If you handle untrusted input, sanitize the rendered output.
 
 ## License
