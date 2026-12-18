@@ -78,6 +78,11 @@ func SetInnerHTML(n *html.Node, s string) error {
 		Namespace: n.Namespace,
 		Attr:      n.Attr,
 	}
+	if context.DataAtom == atom.Head && context.Namespace == "" {
+		// The parser drops whatever doesn't belong in a head. Browsers keep it, as
+		// the HTML standard has them parse this like the content of a body.
+		context.DataAtom, context.Data = atom.Body, "body"
+	}
 	nodes, err := html.ParseFragment(strings.NewReader(s), context)
 	if err != nil {
 		return fmt.Errorf("unable to set inner HTML: %w", err)

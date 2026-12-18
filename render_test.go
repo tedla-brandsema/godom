@@ -69,6 +69,12 @@ func Test_SetInnerHTML(t *testing.T) {
 	}
 	assertRender(t, tr, "<tr><td>a</td></tr>")
 
+	head := NewElement("head")
+	if err := SetInnerHTML(head, "<title>a</title>b<p>c"); err != nil {
+		t.Fatal(err)
+	}
+	assertRender(t, head, "<head><title>a</title>b<p>c</p></head>")
+
 	for _, n := range []*html.Node{nil, elem("br"), NewText("a"), {Type: html.DocumentNode}} {
 		if err := SetInnerHTML(n, "a"); err == nil {
 			t.Errorf("no error for %+v", n)

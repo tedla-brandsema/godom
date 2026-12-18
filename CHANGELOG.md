@@ -14,6 +14,11 @@ contain breaking changes, which are marked as such.
 - Package `webdom`, which offers the DOM with types and methods named after those
   in the browser.
 
+### Fixed
+
+- `SetInnerHTML` on a `head` element no longer drops text and elements that don't
+  belong there, such as paragraphs. Browsers keep them too.
+
 ## [0.1.0] - 2026-12-18
 
 First release: helpers for working with HTML node trees from
