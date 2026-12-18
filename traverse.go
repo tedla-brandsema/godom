@@ -8,8 +8,11 @@ func FindNode(root *html.Node, match Matcher) *html.Node {
 	if root == nil {
 		return nil
 	}
-	for n := range root.Descendants() {
-		if match(n) {
+	for c := root.FirstChild; c != nil; c = c.NextSibling {
+		if match(c) {
+			return c
+		}
+		if n := FindNode(c, match); n != nil {
 			return n
 		}
 	}
@@ -26,11 +29,17 @@ func FindNodes(root *html.Node, match Matcher) []*html.Node {
 	if root == nil {
 		return nil
 	}
-	var nodes []*html.Node
-	for n := range root.Descendants() {
-		if match(n) {
-			nodes = append(nodes, n)
+	return appendMatches(nil, root, match)
+}
+
+// appendMatches appends the descendants of n that match to nodes. It recurses by
+// hand because that is measurably faster than ranging over n.Descendants().
+func appendMatches(nodes []*html.Node, n *html.Node, match Matcher) []*html.Node {
+	for c := n.FirstChild; c != nil; c = c.NextSibling {
+		if match(c) {
+			nodes = append(nodes, c)
 		}
+		nodes = appendMatches(nodes, c, match)
 	}
 	return nodes
 }

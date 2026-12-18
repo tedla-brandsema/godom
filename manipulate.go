@@ -24,8 +24,10 @@ func MoveNode(parent, n, before *html.Node) bool {
 	if before != nil && before.Parent != parent {
 		return false
 	}
-	if Contains(n, parent) {
-		return false // would create a cycle
+	// Moving n into itself or its own subtree would create a cycle. A node that is
+	// already a child of parent can't contain it, nor can one without children.
+	if n == parent || n.Parent != parent && n.FirstChild != nil && Contains(n, parent) {
+		return false
 	}
 
 	if n.Parent != nil {

@@ -82,8 +82,10 @@ func MoveChildren(dst, src *html.Node) bool {
 		return false
 	}
 	for src.FirstChild != nil {
-		// Can't fail, given the checks above.
-		MoveNode(dst, src.FirstChild, nil)
+		// The checks above hold for every child, so MoveNode isn't needed.
+		c := src.FirstChild
+		src.RemoveChild(c)
+		dst.AppendChild(c)
 	}
 	return true
 }
@@ -130,7 +132,13 @@ func UnwrapNode(n *html.Node) bool {
 
 // HasClass reports whether n has the given class.
 func HasClass(n *html.Node, class string) bool {
-	return slices.Contains(classes(n), class)
+	val, _ := Attr(n, "class")
+	for c := range strings.FieldsFuncSeq(val, isClassSpace) {
+		if c == class {
+			return true
+		}
+	}
+	return false
 }
 
 // AddClass adds the classes n doesn't have yet. Like in the class attribute
@@ -184,7 +192,10 @@ func classes(n *html.Node) []string {
 // splitClasses splits s around the characters HTML counts as whitespace. That
 // excludes others strings.Fields splits on, such as the non-breaking space.
 func splitClasses(s string) []string {
-	return strings.FieldsFunc(s, func(r rune) bool {
-		return strings.ContainsRune(" \t\n\f\r", r)
-	})
+	return strings.FieldsFunc(s, isClassSpace)
+}
+
+// isClassSpace reports whether r separates classes.
+func isClassSpace(r rune) bool {
+	return r == ' ' || r == '\t' || r == '\n' || r == '\f' || r == '\r'
 }

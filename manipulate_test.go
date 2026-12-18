@@ -31,6 +31,7 @@ func Test_MoveNode(t *testing.T) {
 		{"before itself", func(d, s *html.Node) (_, _, _ *html.Node) { return d, d.FirstChild, d.FirstChild }, false, doc},
 		{"before not in parent", func(d, s *html.Node) (_, _, _ *html.Node) { return s, d.FirstChild, d.LastChild }, false, doc},
 		{"into itself", func(d, s *html.Node) (_, _, _ *html.Node) { return d, d, nil }, false, doc},
+		{"childless into itself", func(d, s *html.Node) (_, _, _ *html.Node) { return s.FirstChild, s.FirstChild, nil }, false, doc},
 		{"into text node", func(d, s *html.Node) (_, _, _ *html.Node) { return d.FirstChild.FirstChild, s, nil }, false, doc},
 		{"into void element", func(d, s *html.Node) (_, _, _ *html.Node) { return elem("br"), s, nil }, false, doc},
 		{"into descendant", func(d, s *html.Node) (_, _, _ *html.Node) { return d.FirstChild, d, nil }, false, doc},

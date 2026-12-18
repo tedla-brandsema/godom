@@ -47,6 +47,9 @@ func ByAttrVal(name, val string) Matcher {
 
 // MatchAll matches nodes that all of the given matchers match. Without any, it
 // matches every node.
+//
+// Matchers are tried in order until one fails, so put cheap ones such as [ByTag]
+// before expensive ones such as [Inside].
 func MatchAll(matchers ...Matcher) Matcher {
 	return func(n *html.Node) bool {
 		for _, match := range matchers {
