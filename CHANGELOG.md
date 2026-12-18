@@ -5,6 +5,12 @@ Notable changes to this project are listed here. The format is based on
 [Semantic Versioning](https://semver.org/). Until v1.0.0, minor versions can
 contain breaking changes, which are marked as such.
 
+## [Unreleased]
+
+### Changed
+
+- Go 1.26 is enough now, instead of Go 1.27.1.
+
 ## [0.2.0] - 2026-12-18
 
 ### Added
@@ -41,5 +47,6 @@ First release: helpers for working with HTML node trees from
 - Creating nodes: `NewElement`, `NewText`, `CloneShallow` and `CloneDeep`.
 - Rendering nodes to a string: `RenderNode`.
 
+[Unreleased]: https://github.com/tedla-brandsema/godom/compare/v0.2.0...HEAD
 [0.2.0]: https://github.com/tedla-brandsema/godom/compare/v0.1.0...v0.2.0
 [0.1.0]: https://github.com/tedla-brandsema/godom/releases/tag/v0.1.0
