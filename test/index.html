@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>godom test page</title>
+</head>
+<body>
+  <!-- a comment node -->
+  <header id="top" class="site-header">
+    <h1 class="title main">Hello, <em>DOM</em>!</h1>
+    <nav>
+      <ul id="menu">
+        <li class="item active"><a href="/" data-section="home">Home</a></li>
+        <li class="item"><a href="/docs" data-section="docs">Docs</a></li>
+        <li class="item"><a href="/about" data-section="about">About</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="content">
+    <article class="post" data-id="42" data-author-name="Ada">
+      <h2>First post</h2>
+      <p>Some <strong>bold</strong> and <span class="note">noted</span> text.</p>
+      <img src="/img/a.png" alt="An image">
+      <br>
+      <p class="empty"></p>
+    </article>
+
+    <form id="search" action="/search">
+      <input type="text" name="q" value="initial" disabled>
+      <button type="submit">Go</button>
+    </form>
+  </main>
+
+  <footer>
+    <p>&copy; 2026 &amp; beyond</p>
+  </footer>
+</body>
+</html>
