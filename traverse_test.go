@@ -14,7 +14,7 @@ func names(nodes ...*html.Node) string {
 	for _, n := range nodes {
 		if n == nil {
 			s = append(s, "nil")
-		} else if id, ok := GetAttr(n, "id"); ok {
+		} else if id, ok := Attr(n, "id"); ok {
 			s = append(s, id)
 		} else {
 			s = append(s, n.Data)

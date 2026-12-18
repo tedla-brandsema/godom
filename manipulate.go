@@ -4,8 +4,6 @@ package dom
 // convenience.go.
 
 import (
-	"errors"
-	"fmt"
 	"strings"
 
 	"golang.org/x/net/html"
@@ -69,10 +67,10 @@ func RemoveChildren(n *html.Node) {
 	}
 }
 
-// GetText returns the text of n and its descendants, like textContent in the
+// Text returns the text of n and its descendants, like textContent in the
 // browser. That includes the contents of script and style elements, but not
 // comments. If n is itself a text or comment node, its data is returned.
-func GetText(n *html.Node) string {
+func Text(n *html.Node) string {
 	if n == nil {
 		return ""
 	}
@@ -114,68 +112,6 @@ func SetText(n *html.Node, text string) bool {
 	return false
 }
 
-// InnerHTML renders n's child nodes, without n itself. It returns an empty
-// string if n is nil or can't have children.
-func InnerHTML(n *html.Node) (string, error) {
-	if !canHaveChildren(n) {
-		return "", nil
-	}
-	outer, err := RenderNode(n)
-	if err != nil || n.Type == html.DocumentNode {
-		return outer, err
-	}
-
-	// Children can't be rendered one by one, as whether their text is escaped
-	// depends on n. Render n as a whole and cut off its own tags instead.
-	empty, err := RenderNode(CloneShallow(n))
-	if err != nil {
-		return "", err
-	}
-	end := "</" + n.Data + ">"
-	inner := strings.TrimPrefix(outer, strings.TrimSuffix(empty, end))
-	inner = strings.TrimSuffix(inner, end)
-
-	// The renderer doubles a leading newline in these elements, because parsers
-	// drop the first one after the start tag. That isn't part of the content.
-	switch n.Data {
-	case "pre", "listing", "textarea":
-		if c := n.FirstChild; c != nil && c.Type == html.TextNode && strings.HasPrefix(c.Data, "\n") {
-			inner = inner[1:]
-		}
-	}
-	return inner, nil
-}
-
-// SetInnerHTML parses s and replaces n's child nodes with the result. As in the
-// browser, n affects how s is parsed: a tr is dropped in a div, for example.
-// The HTML is not sanitized, so don't use it with untrusted input.
-//
-// If it returns an error, n is left unchanged.
-func SetInnerHTML(n *html.Node, s string) error {
-	if !canHaveChildren(n) || n.Type != html.ElementNode {
-		return errors.New("unable to set inner HTML: node is not an element that can have children")
-	}
-	// The parser rejects nodes without a matching DataAtom, which is easily
-	// forgotten when creating them by hand, so don't pass n itself.
-	context := &html.Node{
-		Parent:    n.Parent,
-		Type:      html.ElementNode,
-		DataAtom:  atom.Lookup([]byte(n.Data)),
-		Data:      n.Data,
-		Namespace: n.Namespace,
-		Attr:      n.Attr,
-	}
-	nodes, err := html.ParseFragment(strings.NewReader(s), context)
-	if err != nil {
-		return fmt.Errorf("unable to set inner HTML: %w", err)
-	}
-	RemoveChildren(n)
-	for _, c := range nodes {
-		n.AppendChild(c)
-	}
-	return nil
-}
-
 // NewElement returns a new HTML element without attributes or children. The tag
 // is lowercased, but not otherwise checked, so it should not come from
 // untrusted input.
@@ -195,8 +131,11 @@ func NewText(text string) *html.Node {
 }
 
 // CloneShallow returns a new node with the same type, data, namespace and attributes.
-// The clone has no parent, no siblings and no children.
+// The clone has no parent, no siblings and no children. The clone of nil is nil.
 func CloneShallow(n *html.Node) *html.Node {
+	if n == nil {
+		return nil
+	}
 	m := &html.Node{
 		Type:      n.Type,
 		DataAtom:  n.DataAtom,
@@ -209,8 +148,11 @@ func CloneShallow(n *html.Node) *html.Node {
 }
 
 // CloneDeep returns a new node with the same type, data, namespace, attributes and children.
-// The clone has no parent and no siblings.
+// The clone has no parent and no siblings. The clone of nil is nil.
 func CloneDeep(n *html.Node) *html.Node {
+	if n == nil {
+		return nil
+	}
 	clone := CloneShallow(n)
 	for c := n.FirstChild; c != nil; c = c.NextSibling {
 		child := CloneDeep(c)

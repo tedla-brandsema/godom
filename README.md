@@ -83,7 +83,7 @@ The base functions:
 | `Contains(ancestor, n)` | Reports whether `n` is `ancestor` or inside it |
 | `RemoveNode(n)` | Detaches `n` from its parent |
 | `RemoveChildren(n)` | Detaches all of `n`'s children |
-| `GetText(n)` | Returns the text of `n` and its descendants |
+| `Text(n)` | Returns the text of `n` and its descendants |
 | `SetText(n, text)` | Replaces `n`'s children with text |
 | `InnerHTML(n)` | Renders `n`'s children |
 | `SetInnerHTML(n, s)` | Parses `s` and replaces `n`'s children with the result |
@@ -91,7 +91,7 @@ The base functions:
 | `NewText(text)` | Creates a text node |
 | `CloneShallow(n)` | Copies `n` without its children |
 | `CloneDeep(n)` | Copies `n` and its descendants |
-| `GetAttr(n, name)` | Returns an attribute's value and whether it is present |
+| `Attr(n, name)` | Returns an attribute's value and whether it is present |
 | `SetAttr(n, name, val)` | Sets an attribute, adding it if it is missing |
 | `RemoveAttr(n, name)` | Removes an attribute |
 
@@ -103,8 +103,8 @@ Convenience functions, built from the base functions:
 | `InsertAfter(n, ref)` | Moves `n` to directly after `ref` |
 | `PrependNodes(dst, nodes...)` | Moves nodes to the start of `dst` |
 | `AppendNodes(dst, nodes...)` | Moves nodes to the end of `dst` |
-| `ReparentChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
-| `ReplaceNode(newNode, oldNode)` | Puts `newNode` in `oldNode`'s place |
+| `MoveChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
+| `ReplaceNode(oldNode, newNode)` | Puts `newNode` in `oldNode`'s place |
 | `WrapNode(n, wrapper)` | Puts `wrapper` in `n`'s place, with `n` inside it |
 | `UnwrapNode(n)` | Replaces `n` with its children |
 | `HasClass(n, class)` | Reports whether `n` has a class |
@@ -113,7 +113,8 @@ Convenience functions, built from the base functions:
 
 Nodes that are already in a tree are moved, so there is no need to detach them
 first. Functions that can refuse a change, such as moving a node into itself,
-return `false` when they do.
+return `false` when they do and leave the tree as it was. `AppendNodes` and
+`PrependNodes` skip the nodes they can't move and still move the others.
 
 For example, with `p` being the paragraph in `<p>Hello</p>`:
 

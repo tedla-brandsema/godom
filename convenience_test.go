@@ -83,19 +83,19 @@ func Test_AppendNodes(t *testing.T) {
 	assertRender(t, body, "<body><div><p>a</p><i></i><b></b></div></body>")
 }
 
-func Test_ReparentChildren(t *testing.T) {
+func Test_MoveChildren(t *testing.T) {
 	body := parseBody(t, "<div><p>a</p><p>b</p></div><section></section>")
 	div, section := body.FirstChild, body.LastChild
-	assertOK(t, ReparentChildren(section, div), true)
+	assertOK(t, MoveChildren(section, div), true)
 	want := "<body><div></div><section><p>a</p><p>b</p></section></body>"
 	assertRender(t, body, want)
 
-	assertOK(t, ReparentChildren(section, section), false)
-	assertOK(t, ReparentChildren(section.FirstChild, section), false) // descendant
-	assertOK(t, ReparentChildren(section.FirstChild, body), false)    // deeper descendant
-	assertOK(t, ReparentChildren(elem("br"), section), false)
-	assertOK(t, ReparentChildren(nil, section), false)
-	assertOK(t, ReparentChildren(section, nil), false)
+	assertOK(t, MoveChildren(section, section), false)
+	assertOK(t, MoveChildren(section.FirstChild, section), false) // descendant
+	assertOK(t, MoveChildren(section.FirstChild, body), false)    // deeper descendant
+	assertOK(t, MoveChildren(elem("br"), section), false)
+	assertOK(t, MoveChildren(nil, section), false)
+	assertOK(t, MoveChildren(section, nil), false)
 	assertRender(t, body, want)
 }
 
@@ -104,7 +104,7 @@ func Test_ReplaceNode(t *testing.T) {
 		body := parseBody(t, "<div><p>a</p><p>b</p></div>")
 		n := &html.Node{Type: html.ElementNode, Data: "span"}
 		old := body.FirstChild.FirstChild
-		ReplaceNode(n, old)
+		ReplaceNode(old, n)
 		assertRender(t, body, "<body><div><span></span><p>b</p></div></body>")
 		if old.Parent != nil {
 			t.Error("old node is still attached")
@@ -113,7 +113,7 @@ func Test_ReplaceNode(t *testing.T) {
 
 	t.Run("attached new node is moved", func(t *testing.T) {
 		body := parseBody(t, "<p>a</p><p>b</p><p>c</p>")
-		ReplaceNode(body.LastChild, body.FirstChild)
+		ReplaceNode(body.FirstChild, body.LastChild)
 		assertRender(t, body, "<body><p>c</p><p>b</p></body>")
 	})
 
@@ -122,10 +122,10 @@ func Test_ReplaceNode(t *testing.T) {
 		p := body.FirstChild
 		orphan := &html.Node{Type: html.ElementNode, Data: "span"}
 		ReplaceNode(p, p)
-		ReplaceNode(nil, p)
 		ReplaceNode(p, nil)
-		ReplaceNode(p, orphan)
-		ReplaceNode(body, p) // ancestor
+		ReplaceNode(nil, p)
+		ReplaceNode(orphan, p)
+		ReplaceNode(p, body) // ancestor
 		assertRender(t, body, "<body><p>a</p></body>")
 	})
 }
@@ -163,10 +163,10 @@ func Test_classes(t *testing.T) {
 	}
 
 	// Nothing to change, so the attribute is left exactly as it was.
-	before, _ := GetAttr(n, "class")
+	before, _ := Attr(n, "class")
 	AddClass(n, "a")
 	RemoveClass(n, "x", "")
-	if got, _ := GetAttr(n, "class"); got != before {
+	if got, _ := Attr(n, "class"); got != before {
 		t.Errorf("class changed from %q to %q", before, got)
 	}
 
@@ -180,7 +180,10 @@ func Test_classes(t *testing.T) {
 	RemoveClass(n, "b")
 	assertRender(t, n, "<p></p>")
 
-	AddClass(nil, "a")
+	assertOK(t, AddClass(n, "a"), true)
+	assertOK(t, AddClass(n, "a"), true) // already there
+	assertOK(t, AddClass(nil, "a"), false)
+	assertOK(t, AddClass(NewText("x"), "a"), false)
 	RemoveClass(nil, "a")
 	assertOK(t, HasClass(nil, "a"), false)
 }

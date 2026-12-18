@@ -72,12 +72,12 @@ func AppendNodes(dst *html.Node, nodes ...*html.Node) bool {
 	return ok
 }
 
-// ReparentChildren moves all of src's child nodes to the end of dst.
+// MoveChildren moves all of src's child nodes to the end of dst.
 //
 // It reports whether the children could be moved. Both nodes are left unchanged
 // if either is nil, dst can't have children, or dst is src or one of its
 // descendants.
-func ReparentChildren(dst, src *html.Node) bool {
+func MoveChildren(dst, src *html.Node) bool {
 	if src == nil || !canHaveChildren(dst) || Contains(src, dst) {
 		return false
 	}
@@ -94,7 +94,7 @@ func ReparentChildren(dst, src *html.Node) bool {
 // It reports whether oldNode was replaced. The tree is left unchanged if either
 // node is nil, both are the same node, oldNode has no parent, or newNode is an
 // ancestor of oldNode.
-func ReplaceNode(newNode, oldNode *html.Node) bool {
+func ReplaceNode(oldNode, newNode *html.Node) bool {
 	if oldNode == nil || !MoveNode(oldNode.Parent, newNode, oldNode) {
 		return false
 	}
@@ -134,9 +134,13 @@ func HasClass(n *html.Node, class string) bool {
 }
 
 // AddClass adds the classes n doesn't have yet. Like in the class attribute
-// itself, a name can hold several classes separated by spaces. It does nothing
-// if n is not an element.
-func AddClass(n *html.Node, names ...string) {
+// itself, a name can hold several classes separated by spaces.
+//
+// It reports whether n now has the classes, which fails if n is not an element.
+func AddClass(n *html.Node, names ...string) bool {
+	if !isElement(n) {
+		return false
+	}
 	old := classes(n)
 	all := old
 	for _, class := range splitClasses(strings.Join(names, " ")) {
@@ -144,9 +148,10 @@ func AddClass(n *html.Node, names ...string) {
 			all = append(all, class)
 		}
 	}
-	if len(all) > len(old) {
-		SetAttr(n, "class", strings.Join(all, " "))
+	if len(all) == len(old) {
+		return true // leave the attribute as it is
 	}
+	return SetAttr(n, "class", strings.Join(all, " "))
 }
 
 // RemoveClass removes the given classes from n. A name can hold several classes
@@ -172,7 +177,7 @@ func RemoveClass(n *html.Node, names ...string) {
 
 // classes returns the classes of n, in order.
 func classes(n *html.Node) []string {
-	val, _ := GetAttr(n, "class")
+	val, _ := Attr(n, "class")
 	return splitClasses(val)
 }
 

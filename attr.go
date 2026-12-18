@@ -24,10 +24,10 @@ func isValidAttrName(name string) bool {
 	})
 }
 
-// GetAttr returns the value of n's attribute with the given name, and whether
+// Attr returns the value of n's attribute with the given name, and whether
 // the attribute is present. Names are case-sensitive; the parser lowercases
 // those of HTML elements.
-func GetAttr(n *html.Node, name string) (string, bool) {
+func Attr(n *html.Node, name string) (string, bool) {
 	if n == nil {
 		return "", false
 	}

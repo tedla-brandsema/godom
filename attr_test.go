@@ -6,10 +6,10 @@ func Test_attrs(t *testing.T) {
 	body := parseBody(t, `<input disabled value="a">`)
 	n := body.FirstChild
 
-	if v, ok := GetAttr(n, "disabled"); v != "" || !ok {
+	if v, ok := Attr(n, "disabled"); v != "" || !ok {
 		t.Errorf("empty attribute: got %q, %v", v, ok)
 	}
-	if v, ok := GetAttr(n, "id"); v != "" || ok {
+	if v, ok := Attr(n, "id"); v != "" || ok {
 		t.Errorf("missing attribute: got %q, %v", v, ok)
 	}
 
@@ -19,7 +19,7 @@ func Test_attrs(t *testing.T) {
 	RemoveAttr(n, "missing")
 	assertRender(t, n, `<input value="b" id="x"/>`)
 
-	GetAttr(nil, "a")
+	Attr(nil, "a")
 	SetAttr(nil, "a", "b")
 	RemoveAttr(nil, "a")
 }
@@ -28,7 +28,7 @@ func Test_attrs_namespace(t *testing.T) {
 	body := parseBody(t, `<svg><use xlink:href="#a"></use></svg>`)
 	use := body.FirstChild.FirstChild
 
-	if _, ok := GetAttr(use, "href"); ok {
+	if _, ok := Attr(use, "href"); ok {
 		t.Error("href matched xlink:href")
 	}
 	SetAttr(use, "xlink:href", "#b")

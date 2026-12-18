@@ -31,7 +31,7 @@ func ByClass(class string) Matcher {
 // ByAttr matches elements that have the named attribute, whatever its value.
 func ByAttr(name string) Matcher {
 	return func(n *html.Node) bool {
-		_, ok := GetAttr(n, name)
+		_, ok := Attr(n, name)
 		return ok && isElement(n)
 	}
 }
@@ -40,7 +40,7 @@ func ByAttr(name string) Matcher {
 // matches attributes that are present but empty, not missing ones.
 func ByAttrVal(name, val string) Matcher {
 	return func(n *html.Node) bool {
-		got, ok := GetAttr(n, name)
+		got, ok := Attr(n, name)
 		return ok && got == val && isElement(n)
 	}
 }
