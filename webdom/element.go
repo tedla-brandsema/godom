@@ -3,7 +3,6 @@ package webdom
 import (
 	"errors"
 	"fmt"
-	"slices"
 	"strings"
 
 	dom "github.com/tedla-brandsema/godom"
@@ -45,6 +44,31 @@ func (e *Element) ID() string {
 	return id
 }
 
+// SetID sets the id attribute.
+func (e *Element) SetID(id string) { dom.SetAttr(e.HTMLNode(), "id", id) }
+
+// ClassName returns the class attribute, or an empty string if there is none.
+func (e *Element) ClassName() string {
+	class, _ := dom.Attr(e.HTMLNode(), "class")
+	return class
+}
+
+// SetClassName sets the class attribute, and so replaces all classes.
+func (e *Element) SetClassName(class string) { dom.SetAttr(e.HTMLNode(), "class", class) }
+
+// GetAttributeNames returns the names of all attributes, in order.
+func (e *Element) GetAttributeNames() []string {
+	var names []string
+	for _, a := range e.HTMLNode().Attr {
+		if a.Namespace != "" {
+			names = append(names, a.Namespace+":"+a.Key)
+		} else {
+			names = append(names, a.Key)
+		}
+	}
+	return names
+}
+
 // GetAttribute returns the value of the named attribute, and whether the
 // element has it.
 func (e *Element) GetAttribute(name string) (string, bool) {
@@ -71,6 +95,28 @@ func (e *Element) RemoveAttribute(name string) {
 	dom.RemoveAttr(e.HTMLNode(), e.attrName(name))
 }
 
+// ToggleAttribute removes the named attribute if the element has it, and adds it
+// with an empty value otherwise. With force, it only adds it if that is true, and
+// only removes it if that is false. It reports whether the element has it now,
+// and returns an error if the name is invalid.
+func (e *Element) ToggleAttribute(name string, force ...bool) (bool, error) {
+	has := e.HasAttribute(name)
+	if !dom.SetAttr(dom.NewElement("a"), name, "") { // also if nothing has to change
+		return has, fmt.Errorf("webdom: invalid attribute name %q", name)
+	}
+	want := !has
+	if len(force) > 0 {
+		want = force[0]
+	}
+	switch {
+	case want && !has:
+		return true, e.SetAttribute(name, "")
+	case !want:
+		e.RemoveAttribute(name)
+	}
+	return want, nil
+}
+
 // attrName lowercases name for HTML elements, as the browser does.
 func (e *Element) attrName(name string) string {
 	if e.HTMLNode().Namespace != "" {
@@ -83,6 +129,13 @@ func (e *Element) attrName(name string) string {
 func (e *Element) ClassList() ClassList {
 	e.HTMLNode() // panics on nil
 	return ClassList{e}
+}
+
+// Dataset returns the data- attributes of the element, for reading and changing
+// them.
+func (e *Element) Dataset() Dataset {
+	e.HTMLNode() // panics on nil
+	return Dataset{e}
 }
 
 // TextContent returns the text of the element and its descendants.
@@ -115,6 +168,24 @@ func (e *Element) SetInnerHTML(s string) error { return dom.SetInnerHTML(e.HTMLN
 
 // OuterHTML returns the HTML of the element, including its children.
 func (e *Element) OuterHTML() (string, error) { return dom.RenderNode(e.HTMLNode()) }
+
+// SetOuterHTML parses s and replaces the element with the result. It does nothing
+// if the element has no parent, and returns an error if that is the document. The
+// HTML is not sanitized.
+func (e *Element) SetOuterHTML(s string) error {
+	n := e.HTMLNode()
+	switch {
+	case n.Parent == nil:
+		return nil
+	case n.Parent.Type == html.DocumentNode:
+		return errors.New("webdom: the root element can't be replaced with HTML")
+	}
+	nodes, err := parseFragment(n.Parent, s)
+	if err != nil {
+		return err
+	}
+	return replaceWith(n, nodes)
+}
 
 // QuerySelector returns the first descendant that matches the selector, or nil
 // if there is none. It returns an error if the selector is invalid.
@@ -187,130 +258,22 @@ func (e *Element) PreviousElementSibling() *Element {
 	return AsElement(dom.PrevElement(e.HTMLNode()))
 }
 
-// Append moves nodes to the end of the element. It returns an error if one of
-// them can't be moved there, for example because it contains the element.
-func (e *Element) Append(nodes ...Node) error {
-	return insert(e.HTMLNode(), htmlNodes(nodes), nil, nil)
-}
+// Contains reports whether other is the element itself or one of its
+// descendants. It is false if other is nil.
+func (e *Element) Contains(other Node) bool { return contains(e.HTMLNode(), htmlNode(other)) }
 
-// Prepend moves nodes to the start of the element. It returns an error if one
-// of them can't be moved there, for example because it contains the element.
-func (e *Element) Prepend(nodes ...Node) error {
-	n, list := e.HTMLNode(), htmlNodes(nodes)
-	return insert(n, list, skip(n.FirstChild, list), nil)
-}
+// IsConnected reports whether the element is in a document.
+func (e *Element) IsConnected() bool { return isConnected(e.HTMLNode()) }
 
-// Before moves nodes to directly before the element. It does nothing if the
-// element has no parent, and returns an error if one of the nodes can't be moved
-// there.
-func (e *Element) Before(nodes ...Node) error {
-	n, list := e.HTMLNode(), htmlNodes(nodes)
-	if n.Parent == nil {
-		return nil
-	}
-	return insert(n.Parent, list, skip(n, list), nil)
-}
+// IsEqualNode reports whether other is an element with the same tag, attributes
+// and children. The order of attributes doesn't matter.
+func (e *Element) IsEqualNode(other Node) bool { return isEqual(e.HTMLNode(), htmlNode(other)) }
 
-// After moves nodes to directly after the element. It does nothing if the
-// element has no parent, and returns an error if one of the nodes can't be moved
-// there.
-func (e *Element) After(nodes ...Node) error {
-	n, list := e.HTMLNode(), htmlNodes(nodes)
-	if n.Parent == nil {
-		return nil
+// CloneNode returns a copy of the element without a parent. If deep is true, its
+// descendants are copied too.
+func (e *Element) CloneNode(deep bool) *Element {
+	if deep {
+		return AsElement(dom.CloneDeep(e.HTMLNode()))
 	}
-	return insert(n.Parent, list, skip(n.NextSibling, list), nil)
-}
-
-// ReplaceWith puts nodes in the place of the element. It does nothing if the
-// element has no parent, and returns an error if one of the nodes can't be moved
-// there.
-func (e *Element) ReplaceWith(nodes ...Node) error {
-	n, list := e.HTMLNode(), htmlNodes(nodes)
-	if n.Parent == nil {
-		return nil
-	}
-	old := n
-	if slices.Contains(list, n) {
-		old = nil // it replaces itself, so it has to stay
-	}
-	return insert(n.Parent, list, skip(n.NextSibling, list), old)
-}
-
-// Remove detaches the element from its parent, if it has one.
-func (e *Element) Remove() { dom.RemoveNode(e.HTMLNode()) }
-
-func (e *Element) errNoChildren() error {
-	return fmt.Errorf("webdom: element <%s> can't have children", e.Data)
-}
-
-func htmlNodes(nodes []Node) []*html.Node {
-	list := make([]*html.Node, len(nodes))
-	for i, n := range nodes {
-		list[i] = n.HTMLNode()
-	}
-	return list
-}
-
-// skip returns the first node among n and the siblings after it that is not in
-// list. Nodes in list are about to move, so nothing can be inserted before them.
-func skip(n *html.Node, list []*html.Node) *html.Node {
-	for n != nil && slices.Contains(list, n) {
-		n = n.NextSibling
-	}
-	return n
-}
-
-// insert moves nodes into parent, before the given child or to the end if that
-// is nil, and then removes old, if any. If it returns an error, nothing changed.
-func insert(parent *html.Node, nodes []*html.Node, before, old *html.Node) error {
-	for _, n := range nodes {
-		if n.Type == html.DocumentNode {
-			return errors.New("webdom: a document can't be inserted")
-		}
-		if dom.Contains(n, parent) {
-			return errors.New("webdom: a node can't be inserted into itself or its descendants")
-		}
-	}
-	if parent.Type == html.DocumentNode {
-		if err := checkDocument(parent, nodes, old); err != nil {
-			return err
-		}
-	}
-	for _, n := range nodes {
-		// Given the checks above, this can only fail because of parent, and so
-		// only for the first node.
-		if !dom.MoveNode(parent, n, before) {
-			return (*Element)(parent).errNoChildren()
-		}
-	}
-	dom.RemoveNode(old)
-	return nil
-}
-
-// checkDocument returns an error if inserting nodes and removing old would give
-// the document text or a second element as a child.
-func checkDocument(doc *html.Node, nodes []*html.Node, old *html.Node) error {
-	elems := make(map[*html.Node]bool)
-	for _, c := range dom.ChildElements(doc) {
-		elems[c] = c != old
-	}
-	for _, n := range nodes {
-		switch n.Type {
-		case html.TextNode:
-			return errors.New("webdom: text can't be inserted directly into a document")
-		case html.ElementNode:
-			elems[n] = true
-		}
-	}
-	count := 0
-	for _, present := range elems {
-		if present {
-			count++
-		}
-	}
-	if count > 1 {
-		return errors.New("webdom: a document can have only one root element")
-	}
-	return nil
+	return AsElement(dom.CloneShallow(e.HTMLNode()))
 }

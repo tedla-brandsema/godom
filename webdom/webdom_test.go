@@ -1,6 +1,8 @@
 package webdom
 
 import (
+	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
@@ -187,6 +189,120 @@ func Test_content(t *testing.T) {
 	assertBody(t, doc, "<p>a<i>b</i></p><br/>")
 }
 
+func Test_title(t *testing.T) {
+	doc := parse(t, "<svg><title>no</title></svg>")
+	if got := doc.Title(); got != "" {
+		t.Errorf("without a title: got %q", got)
+	}
+	doc.SetTitle(" a \n <b> ")
+	if got := doc.Title(); got != "a <b>" {
+		t.Errorf("got %q", got)
+	}
+	doc.SetTitle("c")
+	want := "<html><head><title>c</title></head><body><svg><title>no</title></svg></body></html>"
+	if got, err := doc.HTML(); got != want || err != nil {
+		t.Errorf("got %s, %v", got, err)
+	}
+
+	empty := AsDocument(&html.Node{Type: html.DocumentNode})
+	empty.SetTitle("a") // no head to add it to
+	if empty.FirstChild != nil {
+		t.Error("added a title without a head")
+	}
+}
+
+func Test_Dataset(t *testing.T) {
+	doc := parse(t, `<p data-user-id="5" data-a="" data-b-1="x" title="t"></p>`)
+	d := find(t, doc, "p").Dataset()
+	if v, ok := d.Get("userId"); v != "5" || !ok {
+		t.Errorf("got %q, %v", v, ok)
+	}
+	for _, name := range []string{"user-id", "title", "x"} {
+		if v, ok := d.Get(name); ok {
+			t.Errorf("%s: got %q", name, v)
+		}
+	}
+	if want := map[string]string{"userId": "5", "a": "", "b-1": "x"}; !maps.Equal(d.All(), want) {
+		t.Errorf("got %v, want %v", d.All(), want)
+	}
+	assertErr(t, d.Set("newName", "1"), false)
+	assertErr(t, d.Set("new-name", "1"), true)
+	assertErr(t, d.Set("a b", "1"), true)
+	d.Delete("userId")
+	d.Delete("b-1")
+	d.Delete("user-id")
+	assertBody(t, doc, `<p data-a="" title="t" data-new-name="1"></p>`)
+}
+
+func Test_toggle(t *testing.T) {
+	doc := parse(t, "<p></p>")
+	p := find(t, doc, "p")
+	for _, tt := range []struct {
+		force []bool
+		want  bool
+	}{
+		{nil, true}, {nil, false}, {[]bool{false}, false}, {[]bool{true}, true}, {[]bool{true}, true}, {[]bool{false}, false},
+	} {
+		if on, err := p.ToggleAttribute("Hidden", tt.force...); on != tt.want || err != nil || p.HasAttribute("hidden") != tt.want {
+			t.Errorf("ToggleAttribute %v: got %v, %v", tt.force, on, err)
+		}
+		if on, err := p.ClassList().Toggle("a", tt.force...); on != tt.want || err != nil || p.ClassList().Contains("a") != tt.want {
+			t.Errorf("Toggle %v: got %v, %v", tt.force, on, err)
+		}
+	}
+	_, err := p.ToggleAttribute("a b", false)
+	assertErr(t, err, true)
+	_, err = p.ClassList().Toggle("a b", false)
+	assertErr(t, err, true)
+}
+
+func Test_names(t *testing.T) {
+	doc := parse(t, `<p class="a b c"></p><svg><use xlink:href="#a" id="u"></use></svg>`)
+	p := find(t, doc, "p")
+	if ok, err := p.ClassList().Replace("a", "c"); !ok || err != nil || p.ClassName() != "c b" {
+		t.Errorf("Replace: got %q, %v, %v", p.ClassName(), ok, err)
+	}
+	if ok, err := p.ClassList().Replace("x", "y"); ok || err != nil {
+		t.Errorf("Replace of a missing class: got %v, %v", ok, err)
+	}
+	_, err := p.ClassList().Replace("c", "")
+	assertErr(t, err, true)
+	p.SetClassName("z")
+	p.SetID("i")
+	if got := p.GetAttributeNames(); p.ClassName() != "z" || p.ID() != "i" || !slices.Equal(got, []string{"class", "id"}) {
+		t.Errorf("got %q", got)
+	}
+	if got := find(t, doc, "use").GetAttributeNames(); !slices.Equal(got, []string{"xlink:href", "id"}) {
+		t.Errorf("got %q", got)
+	}
+}
+
+func Test_compare(t *testing.T) {
+	doc := parse(t, `<p class="a" id="b">x<i></i></p><template><b></b></template>`)
+	p := find(t, doc, "p")
+	i, text := p.FirstElementChild(), AsText(p.FirstChild)
+	other := find(t, parse(t, `<p id="b" class="a">x<i></i></p>`), "p")
+
+	for name, ok := range map[string]bool{
+		"contains itself":         p.Contains(p),
+		"contains text":           p.Contains(text) && doc.Contains(text),
+		"not contains":            !i.Contains(p) && !p.Contains(nil) && !p.Contains((*Element)(nil)) && !p.Contains(other),
+		"template contents":       !doc.Contains(find(t, doc, "template").FirstElementChild()),
+		"connected":               p.IsConnected() && text.IsConnected(),
+		"not connected":           !p.CloneNode(true).IsConnected() && !doc.CreateTextNode("a").IsConnected(),
+		"equal":                   p.IsEqualNode(other) && p.IsEqualNode(p.CloneNode(true)) && text.IsEqualNode(text.CloneNode()),
+		"not equal":               !p.IsEqualNode(p.CloneNode(false)) && !p.IsEqualNode(text) && !p.IsEqualNode(nil) && !text.IsEqualNode(doc.CreateTextNode("y")),
+		"equal document":          doc.IsEqualNode(AsDocument(dom.CloneDeep(doc.HTMLNode()))) && !doc.IsEqualNode(p),
+		"clone has no parent":     p.CloneNode(true).ParentElement() == nil && len(p.CloneNode(false).Children()) == 0,
+		"text has element around": text.ParentElement() == p && text.NextElementSibling() == i && text.PreviousElementSibling() == nil,
+		"AsText of others":        AsText(nil) == nil && AsText(p.HTMLNode()) == nil,
+	} {
+		if !ok {
+			t.Error(name)
+		}
+	}
+}
+
 func Test_siblings(t *testing.T) {
 	doc := parse(t, "<ul> <li>1</li> <li>2</li> </ul>")
 	ul := find(t, doc, "ul")
@@ -227,6 +343,43 @@ func Test_insert(t *testing.T) {
 		{"into void", func(a, b, c *Element, x *Text) error { return AsElement(dom.NewElement("br")).Append(a, b) }, true, "<a>1</a><b></b><c></c>"},
 		{"text in document", func(a, b, c *Element, x *Text) error { return a.ParentElement().ParentElement().Before(x) }, true, "<a>1</a><b></b><c></c>"},
 		{"second root", func(a, b, c *Element, x *Text) error { return a.ParentElement().ParentElement().After(b) }, true, "<a>1</a><b></b><c></c>"},
+		{"text before", func(a, b, c *Element, x *Text) error { return AsText(a.FirstChild).Before(x, c) }, false, "<a>x<c></c>1</a><b></b>"},
+		{"text after", func(a, b, c *Element, x *Text) error { return AsText(a.FirstChild).After(x, c) }, false, "<a>1x<c></c></a><b></b>"},
+		{"text replace", func(a, b, c *Element, x *Text) error { return AsText(a.FirstChild).ReplaceWith(x, c) }, false, "<a>x<c></c></a><b></b>"},
+		{"text without parent", func(a, b, c *Element, x *Text) error { return errors.Join(x.Before(a), x.After(a), x.ReplaceWith(a)) }, false, "<a>1</a><b></b><c></c>"},
+
+		{"appendChild", func(a, b, c *Element, x *Text) error { return a.AppendChild(c) }, false, "<a>1<c></c></a><b></b>"},
+		{"insertBefore", func(a, b, c *Element, x *Text) error { return a.ParentElement().InsertBefore(c, b) }, false, "<a>1</a><c></c><b></b>"},
+		{"insertBefore nil", func(a, b, c *Element, x *Text) error { return a.InsertBefore(c, nil) }, false, "<a>1<c></c></a><b></b>"},
+		{"insertBefore other", func(a, b, c *Element, x *Text) error { return a.InsertBefore(c, b) }, true, "<a>1</a><b></b><c></c>"},
+		{"removeChild", func(a, b, c *Element, x *Text) error { return a.ParentElement().RemoveChild(b) }, false, "<a>1</a><c></c>"},
+		{"removeChild other", func(a, b, c *Element, x *Text) error { return a.RemoveChild(b) }, true, "<a>1</a><b></b><c></c>"},
+		{"replaceChild", func(a, b, c *Element, x *Text) error { return a.ParentElement().ReplaceChild(x, b) }, false, "<a>1</a>x<c></c>"},
+		{"replaceChild other", func(a, b, c *Element, x *Text) error { return a.ReplaceChild(x, b) }, true, "<a>1</a><b></b><c></c>"},
+		{"replaceChildren", func(a, b, c *Element, x *Text) error { return a.ParentElement().ReplaceChildren(x, b) }, false, "x<b></b>"},
+		{"replaceChildren ancestor", func(a, b, c *Element, x *Text) error { return a.ReplaceChildren(b, a) }, true, "<a>1</a><b></b><c></c>"},
+
+		{"adjacent HTML", func(a, b, c *Element, x *Text) error {
+			return errors.Join(a.InsertAdjacentHTML("beforebegin", "<i></i>w"), a.InsertAdjacentHTML("afterbegin", "x"),
+				a.InsertAdjacentHTML("beforeEnd", "y"), a.InsertAdjacentHTML("afterend", "<u></u>z"))
+		}, false, "<i></i>w<a>x1y</a><u></u>z<b></b><c></c>"},
+		{"adjacent HTML position", func(a, b, c *Element, x *Text) error { return a.InsertAdjacentHTML("after", "x") }, true, "<a>1</a><b></b><c></c>"},
+		{"adjacent HTML root", func(a, b, c *Element, x *Text) error {
+			return a.ParentElement().ParentElement().InsertAdjacentHTML("afterend", "x")
+		}, true, "<a>1</a><b></b><c></c>"},
+		{"adjacent element", func(a, b, c *Element, x *Text) error { return a.InsertAdjacentElement("afterbegin", c) }, false, "<a><c></c>1</a><b></b>"},
+		{"adjacent text", func(a, b, c *Element, x *Text) error { return b.InsertAdjacentText("beforebegin", "<") }, false, "<a>1</a>&lt;<b></b><c></c>"},
+		{"adjacent without parent", func(a, b, c *Element, x *Text) error {
+			c.Remove()
+			return c.InsertAdjacentText("afterend", "x")
+		}, false, "<a>1</a><b></b>"},
+
+		{"outer HTML", func(a, b, c *Element, x *Text) error { return a.SetOuterHTML("x<i>y</i>") }, false, "x<i>y</i><b></b><c></c>"},
+		{"outer HTML root", func(a, b, c *Element, x *Text) error { return a.ParentElement().ParentElement().SetOuterHTML("x") }, true, "<a>1</a><b></b><c></c>"},
+		{"outer HTML without parent", func(a, b, c *Element, x *Text) error {
+			c.Remove()
+			return c.SetOuterHTML("x")
+		}, false, "<a>1</a><b></b>"},
 		{"no parent", func(a, b, c *Element, x *Text) error {
 			c.Remove()
 			return c.After(b)
@@ -309,6 +462,38 @@ func Test_nil(t *testing.T) {
 		"After":                     func() { _ = e.After() },
 		"ReplaceWith":               func() { _ = e.ReplaceWith() },
 		"Remove":                    func() { e.Remove() },
+		"Document.Title":            func() { d.Title() },
+		"Document.SetTitle":         func() { d.SetTitle("") },
+		"Document.HTML":             func() { _, _ = d.HTML() },
+		"Document.Contains":         func() { d.Contains(nil) },
+		"Document.IsEqualNode":      func() { d.IsEqualNode(nil) },
+		"Text.CloneNode":            func() { x.CloneNode() },
+		"Text.IsConnected":          func() { x.IsConnected() },
+		"Text.IsEqualNode":          func() { x.IsEqualNode(nil) },
+		"Text.ParentElement":        func() { x.ParentElement() },
+		"Text.NextElementSibling":   func() { x.NextElementSibling() },
+		"Text.Before":               func() { _ = x.Before() },
+		"Text.After":                func() { _ = x.After() },
+		"Text.ReplaceWith":          func() { _ = x.ReplaceWith() },
+		"SetID":                     func() { e.SetID("") },
+		"ClassName":                 func() { e.ClassName() },
+		"SetClassName":              func() { e.SetClassName("") },
+		"GetAttributeNames":         func() { e.GetAttributeNames() },
+		"ToggleAttribute":           func() { _, _ = e.ToggleAttribute("a") },
+		"Dataset":                   func() { e.Dataset() },
+		"SetOuterHTML":              func() { _ = e.SetOuterHTML("") },
+		"Contains":                  func() { e.Contains(nil) },
+		"IsConnected":               func() { e.IsConnected() },
+		"IsEqualNode":               func() { e.IsEqualNode(nil) },
+		"CloneNode":                 func() { e.CloneNode(true) },
+		"AppendChild":               func() { _ = e.AppendChild(real) },
+		"InsertBefore":              func() { _ = e.InsertBefore(real, nil) },
+		"RemoveChild":               func() { _ = e.RemoveChild(real) },
+		"ReplaceChild":              func() { _ = e.ReplaceChild(real, real) },
+		"ReplaceChildren":           func() { _ = e.ReplaceChildren() },
+		"InsertAdjacentHTML":        func() { _ = e.InsertAdjacentHTML("afterend", "") },
+		"InsertAdjacentElement":     func() { _ = e.InsertAdjacentElement("afterend", real) },
+		"InsertAdjacentText":        func() { _ = e.InsertAdjacentText("afterend", "") },
 		"nil argument":              func() { _ = real.Append(e) },
 	} {
 		assertPanic(t, name, f)
