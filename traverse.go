@@ -1,13 +1,6 @@
 package dom
 
-import (
-	"strings"
-
-	"golang.org/x/net/html"
-)
-
-// Matcher reports whether a node is one to look for.
-type Matcher func(n *html.Node) bool
+import "golang.org/x/net/html"
 
 // FindNode returns the first descendant of root that matches, in document
 // order, or nil if there is none. The root itself is not considered.
@@ -26,6 +19,9 @@ func FindNode(root *html.Node, match Matcher) *html.Node {
 // FindNodes returns all descendants of root that match, in document order. The
 // root itself is not considered. The tree can safely be changed while ranging
 // over the result.
+//
+// Unlike in the browser, the contents of template elements are searched too, as
+// the parser stores them as ordinary children.
 func FindNodes(root *html.Node, match Matcher) []*html.Node {
 	if root == nil {
 		return nil
@@ -109,55 +105,6 @@ func PrevElement(n *html.Node) *html.Node {
 		return nil
 	}
 	return elementBackFrom(n.PrevSibling)
-}
-
-// ByTag matches elements with the given tag name, ignoring case.
-func ByTag(tag string) Matcher {
-	return func(n *html.Node) bool {
-		return isElement(n) && strings.EqualFold(n.Data, tag)
-	}
-}
-
-// ByID matches elements with the given id.
-func ByID(id string) Matcher {
-	return ByAttrVal("id", id)
-}
-
-// ByClass matches elements that have the given class, possibly among others.
-func ByClass(class string) Matcher {
-	return func(n *html.Node) bool {
-		return isElement(n) && HasClass(n, class)
-	}
-}
-
-// ByAttr matches elements that have the named attribute, whatever its value.
-func ByAttr(name string) Matcher {
-	return func(n *html.Node) bool {
-		_, ok := GetAttr(n, name)
-		return ok && isElement(n)
-	}
-}
-
-// ByAttrVal matches elements whose named attribute is exactly val. An empty val
-// matches attributes that are present but empty, not missing ones.
-func ByAttrVal(name, val string) Matcher {
-	return func(n *html.Node) bool {
-		got, ok := GetAttr(n, name)
-		return ok && got == val && isElement(n)
-	}
-}
-
-// MatchAll matches nodes that all of the given matchers match. Without any, it
-// matches every node.
-func MatchAll(matchers ...Matcher) Matcher {
-	return func(n *html.Node) bool {
-		for _, match := range matchers {
-			if !match(n) {
-				return false
-			}
-		}
-		return true
-	}
 }
 
 // elementFrom returns the first element among n and the siblings after it.

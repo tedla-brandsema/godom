@@ -87,6 +87,11 @@ func Test_FindNodes_doctype(t *testing.T) {
 	}
 }
 
+func Test_FindNodes_template(t *testing.T) {
+	body := parseBody(t, `<p></p><template><i id="1"></i></template>`)
+	assertNames(t, "1", FindNodes(body, ByTag("i"))...)
+}
+
 // Changing the tree while ranging over the result must be safe.
 func Test_FindNodes_mutate(t *testing.T) {
 	body := parseBody(t, "<b>1<b>2</b></b><i>3</i><b>4</b>")

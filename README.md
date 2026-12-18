@@ -57,14 +57,18 @@ A nil node renders as an empty string.
 
 A `Matcher` is a `func(*html.Node) bool`, so you can write your own. These are
 included: `ByTag(tag)`, `ByID(id)`, `ByClass(class)`, `ByAttr(name)`,
-`ByAttrVal(name, val)` and `MatchAll(matchers...)`.
+`ByAttrVal(name, val)`, `MatchAll(matchers...)` and `Inside(match)`, which
+matches nodes that have a matching ancestor.
 
 ```go
-links := dom.FindNodes(doc, dom.MatchAll(dom.ByTag("a"), dom.ByAttr("href")))
+// every link inside a nav
+links := dom.FindNodes(doc, dom.MatchAll(dom.ByTag("a"), dom.Inside(dom.ByTag("nav"))))
 for _, a := range links {
 	dom.AddClass(a, "link")
 }
 ```
+
+Searches include the contents of `template` elements, unlike in the browser.
 
 To visit every child, ancestor or descendant, use the `ChildNodes`, `Ancestors`
 and `Descendants` methods of `html.Node`.
