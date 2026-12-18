@@ -1,5 +1,8 @@
 package dom
 
+// This file holds the base functions. Those that are built from them are in
+// convenience.go.
+
 import (
 	"errors"
 	"fmt"
@@ -47,52 +50,6 @@ func Contains(ancestor, n *html.Node) bool {
 	return false
 }
 
-// InsertAfter moves n to directly after ref, under the same parent.
-//
-// It reports whether n is now directly after ref. The tree is left unchanged if
-// either node is nil, both are the same node, ref has no parent, or n is an
-// ancestor of ref.
-func InsertAfter(n, ref *html.Node) bool {
-	if n == nil || ref == nil || n == ref {
-		return false
-	}
-	if ref.NextSibling == n {
-		return true // already in place
-	}
-	return MoveNode(ref.Parent, n, ref.NextSibling)
-}
-
-// AppendNodes moves nodes to the end of dst, in order.
-//
-// It reports whether all nodes were appended. Nodes that can't be moved to dst,
-// because they are nil, dst itself or an ancestor of dst, are skipped. If dst
-// can't have children, all of them are.
-func AppendNodes(dst *html.Node, nodes ...*html.Node) bool {
-	ok := true
-	for _, n := range nodes {
-		if !MoveNode(dst, n, nil) {
-			ok = false
-		}
-	}
-	return ok
-}
-
-// ReparentChildren moves all of src's child nodes to the end of dst.
-//
-// It reports whether the children could be moved. Both nodes are left unchanged
-// if either is nil, dst can't have children, or dst is src or one of its
-// descendants.
-func ReparentChildren(dst, src *html.Node) bool {
-	if src == nil || !canHaveChildren(dst) || Contains(src, dst) {
-		return false
-	}
-	for src.FirstChild != nil {
-		// Can't fail, given the checks above.
-		MoveNode(dst, src.FirstChild, nil)
-	}
-	return true
-}
-
 // RemoveNode detaches n, along with its descendants, from its parent.
 // It does nothing if n is nil or has no parent.
 func RemoveNode(n *html.Node) {
@@ -110,46 +67,6 @@ func RemoveChildren(n *html.Node) {
 	for n.FirstChild != nil {
 		n.RemoveChild(n.FirstChild)
 	}
-}
-
-// ReplaceNode puts newNode in oldNode's place in the tree and detaches oldNode.
-// If newNode is already attached somewhere, it is moved.
-//
-// It reports whether oldNode was replaced. The tree is left unchanged if either
-// node is nil, both are the same node, oldNode has no parent, or newNode is an
-// ancestor of oldNode.
-func ReplaceNode(newNode, oldNode *html.Node) bool {
-	if oldNode == nil || !MoveNode(oldNode.Parent, newNode, oldNode) {
-		return false
-	}
-	RemoveNode(oldNode)
-	return true
-}
-
-// WrapNode puts wrapper in n's place in the tree and makes n its last child.
-//
-// It reports whether n was wrapped. The tree is left unchanged if either node
-// is nil, both are the same node, n has no parent, or wrapper can't have
-// children or is an ancestor of n.
-func WrapNode(n, wrapper *html.Node) bool {
-	if n == nil || !canHaveChildren(wrapper) || !MoveNode(n.Parent, wrapper, n) {
-		return false
-	}
-	return MoveNode(wrapper, n, nil)
-}
-
-// UnwrapNode replaces n with its child nodes. A node without children is simply
-// removed. It reports whether n was unwrapped, which fails if n is nil or has
-// no parent that can have children.
-func UnwrapNode(n *html.Node) bool {
-	if n == nil || !canHaveChildren(n.Parent) {
-		return false
-	}
-	for n.FirstChild != nil {
-		MoveNode(n.Parent, n.FirstChild, n)
-	}
-	RemoveNode(n)
-	return true
 }
 
 // GetText returns the text of n and its descendants, like textContent in the
@@ -253,7 +170,9 @@ func SetInnerHTML(n *html.Node, s string) error {
 		return fmt.Errorf("unable to set inner HTML: %w", err)
 	}
 	RemoveChildren(n)
-	AppendNodes(n, nodes...)
+	for _, c := range nodes {
+		n.AppendChild(c)
+	}
 	return nil
 }
 

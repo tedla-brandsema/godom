@@ -45,18 +45,14 @@ A nil node renders as an empty string.
 
 ### Changing nodes
 
+The base functions:
+
 | Function | What it does |
 | --- | --- |
 | `MoveNode(parent, n, before)` | Moves `n` into `parent`, before the given child, or to the end if `before` is nil |
 | `Contains(ancestor, n)` | Reports whether `n` is `ancestor` or inside it |
-| `InsertAfter(n, ref)` | Moves `n` to directly after `ref` |
-| `AppendNodes(dst, nodes...)` | Moves nodes to the end of `dst` |
-| `ReparentChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
 | `RemoveNode(n)` | Detaches `n` from its parent |
 | `RemoveChildren(n)` | Detaches all of `n`'s children |
-| `ReplaceNode(newNode, oldNode)` | Puts `newNode` in `oldNode`'s place |
-| `WrapNode(n, wrapper)` | Puts `wrapper` in `n`'s place, with `n` inside it |
-| `UnwrapNode(n)` | Replaces `n` with its children |
 | `GetText(n)` | Returns the text of `n` and its descendants |
 | `SetText(n, text)` | Replaces `n`'s children with text |
 | `InnerHTML(n)` | Renders `n`'s children |
@@ -68,6 +64,22 @@ A nil node renders as an empty string.
 | `GetAttr(n, name)` | Returns an attribute's value and whether it is present |
 | `SetAttr(n, name, val)` | Sets an attribute, adding it if it is missing |
 | `RemoveAttr(n, name)` | Removes an attribute |
+
+Convenience functions, built from the base functions:
+
+| Function | What it does |
+| --- | --- |
+| `InsertBefore(n, ref)` | Moves `n` to directly before `ref` |
+| `InsertAfter(n, ref)` | Moves `n` to directly after `ref` |
+| `PrependNodes(dst, nodes...)` | Moves nodes to the start of `dst` |
+| `AppendNodes(dst, nodes...)` | Moves nodes to the end of `dst` |
+| `ReparentChildren(dst, src)` | Moves all of `src`'s children to the end of `dst` |
+| `ReplaceNode(newNode, oldNode)` | Puts `newNode` in `oldNode`'s place |
+| `WrapNode(n, wrapper)` | Puts `wrapper` in `n`'s place, with `n` inside it |
+| `UnwrapNode(n)` | Replaces `n` with its children |
+| `HasClass(n, class)` | Reports whether `n` has a class |
+| `AddClass(n, names...)` | Adds classes `n` doesn't have yet |
+| `RemoveClass(n, names...)` | Removes classes |
 
 Nodes that are already in a tree are moved, so there is no need to detach them
 first. Functions that can refuse a change, such as moving a node into itself,

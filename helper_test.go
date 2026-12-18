@@ -56,3 +56,14 @@ func Test_getChildNodes(t *testing.T) {
 		t.Errorf("skipEmpty=true: got %d nodes, want 2", got)
 	}
 }
+
+func elem(tag string) *html.Node {
+	return &html.Node{Type: html.ElementNode, Data: tag}
+}
+
+func assertOK(t *testing.T, got, want bool) {
+	t.Helper()
+	if got != want {
+		t.Errorf("returned %v, want %v", got, want)
+	}
+}
