@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 500" role="img" aria-labelledby="title description">
+  <title id="title">Two edits to the same anchor</title>
+  <desc id="description">ClassList adds active to the anchor. SetText replaces its text with Docs &amp; API. Rendering writes the ampersand as &amp;amp;.</desc>
+  <style>
+    text { font: 18px sans-serif; fill:#183044; text-anchor:middle }
+    .label { font:bold 15px sans-serif; letter-spacing:1.4px; fill:#426073 }
+    .title { font:bold 27px sans-serif }
+    .code { font:bold 19px monospace }
+    .small { font:17px sans-serif }
+    .arrow { fill:none; stroke:#526d85; stroke-width:2.4; marker-end:url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#526d85"/>
+    </marker>
+  </defs>
+  <rect width="640" height="500" rx="18" fill="#f3f6fa"/>
+  <text x="30" y="36" class="label" style="text-anchor:start">GODOM  /  ARCHITECTURE  /  02</text>
+  <text x="30" y="74" class="title" style="text-anchor:start">Two edits to the same anchor</text>
+  <rect x="28" y="100" width="584" height="78" rx="12" fill="#ffffff" stroke="#94a9bb"/>
+  <text x="320" y="127" class="label">Original link</text>
+  <text x="320" y="157" class="code">&lt;a href="/docs"&gt;Docs&lt;/a&gt;</text>
+  <rect x="28" y="235" width="584" height="104" rx="12" fill="#d6f3eb" stroke="#4a9e8a"/>
+  <text x="320" y="262" class="label">After both edits</text>
+  <text x="320" y="292" class="code">href="/docs"    class="active"</text>
+  <text x="320" y="321" class="code">Docs &amp; API</text>
+  <rect x="28" y="398" width="584" height="78" rx="12" fill="#dce8f9" stroke="#88a8da"/>
+  <text x="320" y="425" class="label">Rendered HTML</text>
+  <text x="320" y="455" class="small">&lt;a href="/docs" class="active"&gt;Docs &amp;amp; API&lt;/a&gt;</text>
+  <path class="arrow" d="M320 178V231"/>
+  <text x="168" y="212" class="small">webdom adds the class</text>
+  <text x="470" y="212" class="small">dom replaces the text</text>
+  <path class="arrow" d="M320 339V394"/>
+  <text x="454" y="374" class="small">Escape the text</text>
+</svg>

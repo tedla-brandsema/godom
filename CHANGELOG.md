@@ -9,6 +9,8 @@ contain breaking changes, which are marked as such.
 
 ### Added
 
+- [Guides](docs/index.md) with runnable rendering and navigation examples, checked cookbook
+  excerpts and diagrams of selector matching and edits to a shared tree.
 - More selectors, in both `css` and `webdom`:
   - Logic: `:is()`, `:where()` and `:has()`
   - Position: `:root`, `:scope`, `:empty`, `:only-child`, `:nth-last-child()`,

@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 494" role="img" aria-labelledby="title description">
+  <title id="title">Which link matches?</title>
+  <desc id="description">Of the three anchors, Home lacks href and Help sits inside a span. Only Docs is a direct child of nav with href.</desc>
+  <style>
+    text { font: 18px sans-serif; fill:#183044; text-anchor:middle }
+    .label { font:bold 15px sans-serif; letter-spacing:1.4px; fill:#426073 }
+    .title { font:bold 27px sans-serif }
+    .code { font:bold 19px monospace }
+    .small { font:17px sans-serif }
+    .arrow { fill:none; stroke:#526d85; stroke-width:2.4; marker-end:url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#526d85"/>
+    </marker>
+  </defs>
+  <rect width="640" height="494" rx="18" fill="#f3f6fa"/>
+  <text x="30" y="36" class="label" style="text-anchor:start">GODOM  /  SELECTORS  /  01</text>
+  <text x="30" y="74" class="title" style="text-anchor:start">Which link matches?</text>
+  <rect x="30" y="98" width="580" height="55" rx="12" fill="#16344a" stroke="#16344a"/>
+  <text x="320" y="132" class="code" style="fill:#ffffff;">nav &gt; a[href]</text>
+  <rect x="260" y="179" width="120" height="48" rx="12" fill="#dce8f9" stroke="#88a8da"/>
+  <text x="320" y="210" class="code">nav</text>
+  <path class="arrow" d="M320 227V252H114V278"/>
+  <path class="arrow" d="M320 227V252H320V278"/>
+  <path class="arrow" d="M320 227V252H526V278"/>
+  <rect x="26" y="282" width="176" height="112" rx="12" fill="#ffe6d9" stroke="#c87952"/>
+  <text x="114" y="311" class="code">a</text>
+  <text x="114" y="345">Home</text>
+  <text x="114" y="375" class="label">No href</text>
+  <rect x="232" y="282" width="176" height="112" rx="12" fill="#d6f3eb" stroke="#4a9e8a"/>
+  <text x="320" y="311" class="code">a[href]</text>
+  <text x="320" y="345">Docs</text>
+  <text x="320" y="375" class="label">Match</text>
+  <rect x="438" y="282" width="176" height="46" rx="12" fill="#ffffff" stroke="#94a9bb"/>
+  <text x="526" y="311" class="code">span</text>
+  <path class="arrow" d="M526 328V355"/>
+  <rect x="438" y="359" width="176" height="112" rx="12" fill="#ffe6d9" stroke="#c87952"/>
+  <text x="526" y="388" class="code">a[href]</text>
+  <text x="526" y="422">Help</text>
+  <text x="526" y="451" class="label">Nested</text>
+  <text x="218" y="444" class="small">With nav a[href], Help also matches.</text>
+</svg>

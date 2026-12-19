@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 475" role="img" aria-labelledby="title description">
+  <title id="title">Three packages, one HTML tree</title>
+  <desc id="description">webdom uses css to compile queries and dom for operations. css produces a dom.Matcher. Both dom and webdom can use it during traversal.</desc>
+  <style>
+    text { font: 18px sans-serif; fill:#183044; text-anchor:middle }
+    .label { font:bold 15px sans-serif; letter-spacing:1.4px; fill:#426073 }
+    .title { font:bold 27px sans-serif }
+    .code { font:bold 19px monospace }
+    .small { font:17px sans-serif }
+    .arrow { fill:none; stroke:#526d85; stroke-width:2.4; marker-end:url(#arrow) }
+  </style>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#526d85"/>
+    </marker>
+  </defs>
+  <rect width="640" height="475" rx="18" fill="#f3f6fa"/>
+  <text x="30" y="36" class="label" style="text-anchor:start">GODOM  /  ARCHITECTURE  /  01</text>
+  <text x="30" y="74" class="title" style="text-anchor:start">Three packages, one HTML tree</text>
+  <rect x="30" y="100" width="580" height="78" rx="12" fill="#16344a" stroke="#16344a"/>
+  <text x="320" y="131" class="code" style="fill:#ffffff;">webdom</text>
+  <text x="320" y="159" style="fill:#ffffff;">Parse, query and edit with DOM methods</text>
+  <path class="arrow" d="M92 178V242"/>
+  <path class="arrow" d="M548 178V242"/>
+  <text x="204" y="215" class="small">Compile a query</text>
+  <text x="436" y="215" class="small">Read or edit nodes</text>
+  <rect x="30" y="246" width="220" height="86" rx="12" fill="#dce8f9" stroke="#88a8da"/>
+  <text x="140" y="280" class="code">css</text>
+  <text x="140" y="310">Build a predicate</text>
+  <rect x="390" y="246" width="220" height="86" rx="12" fill="#d6f3eb" stroke="#4a9e8a"/>
+  <text x="500" y="280" class="code">dom</text>
+  <text x="500" y="310">Walk and edit</text>
+  <path class="arrow" d="M250 298H385"/>
+  <text x="320" y="282" class="small">Matcher</text>
+  <path class="arrow" d="M500 332V377"/>
+  <rect x="30" y="381" width="580" height="68" rx="12" fill="#ffffff" stroke="#94a9bb"/>
+  <text x="320" y="410" class="code">*html.Node</text>
+  <text x="320" y="435" class="small">golang.org/x/net/html</text>
+</svg>
