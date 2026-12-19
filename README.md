@@ -1,11 +1,21 @@
 # godom
 
-Find, edit and render HTML in Go. Use Go predicates, CSS selectors or
-browser-style DOM methods on the same [HTML tree](https://pkg.go.dev/golang.org/x/net/html).
+Find, edit and render HTML in Go. Use a page's structure to select
+the elements you need, even when the same text or link appears in
+several places.
 
-[Overview](docs/index.md) · [Learn](docs/learn.md) · [Reference](docs/reference.md) · [Cookbook](docs/cookbook.md) · [Architecture](docs/architecture.md)
+The root package, `dom`, works directly on [HTML nodes](https://pkg.go.dev/golang.org/x/net/html).
+It can search and change a document on its own. Add `css` if you
+prefer CSS selectors or `webdom` for familiar browser-style methods.
+All three work on the same tree.
+
+[Overview](docs/index.md) · [Quickstart](docs/learn.md) · [Architecture](docs/architecture.md) · [Cookbook](docs/cookbook.md) · [API reference](docs/reference.md)
 
 ## Install
+
+With Go 1.26 or newer, run this command in the folder containing your
+program's `go.mod`. Starting from an empty folder? [Follow the Quickstart](docs/learn.md)
+to mark the current page in a navigation menu.
 
 ```sh
 go get github.com/tedla-brandsema/godom@v0.2.1
@@ -16,9 +26,14 @@ for features available only on `main` and the [changelog](CHANGELOG.md) for rele
 
 ## Usage
 
-The root package works directly on `golang.org/x/net/html` nodes.
-Run `go run ./examples/render` in a checkout, or save this program in
-a module with godom installed.
+This example turns a placeholder paragraph into a note containing the
+comparison `1 < 2`. Give the renderer the literal text so it can escape
+the less-than sign when writing HTML.
+
+In a checkout, run `go run ./examples/render` from the repository root.
+In a [fresh Go module](docs/learn.md#prepare-a-working-folder), follow
+the setup through `go get`. Save [main.go](https://raw.githubusercontent.com/tedla-brandsema/godom/d6c31de4f93127f513b1d9945161c55eab4c5051/examples/render/main.go)
+or the program below beside `go.mod` and run `go run main.go`.
 
 <!-- render -->
 ```go
@@ -69,7 +84,7 @@ less-than sign. Rendering the entire document escapes it in the paragraph.
 
 For a [custom Go predicate](docs/cookbook.md#mark-external-links), combine
 your own function with `dom.ByTag`. To try the optional CSS and browser
-APIs together, run `go run ./examples/navigation` and [follow the edits](docs/learn.md).
+APIs together, [follow the navigation example](docs/cookbook.md#choose-a-direct-link).
 
 ### CSS selectors
 
@@ -83,17 +98,19 @@ shows how to create and insert an element.
 
 ### Untrusted input
 
-This package does not sanitize. Text and attribute values are escaped when
-rendered, but that doesn't make every value safe: a link can still point to a
-`javascript:` URL, and text inside `script` and `style` elements is not escaped.
-`SetInnerHTML` adds whatever markup it is given, including scripts.
-If you handle untrusted input, sanitize the rendered output.
+godom does not sanitize HTML. A rendered link can still contain a
+`javascript:` URL. Raw text in `script` and `style` elements has special
+rules. See [handling untrusted input](docs/reference.md#untrusted-input)
+before accepting markup from other people.
 
 ## Development
 
 Run `go test -race -count=1 ./...` to check the packages, examples and guides.
 After changing an example, run `go test ./docs -run TestPublishedExamples -update`
 and review the Markdown diff. The expected output lives with the Go examples.
+The documentation tests turn selected examples in `example_test.go`,
+`css/example_test.go` and `webdom/example_test.go` into complete programs
+and check their output. The other programs live in `examples/`.
 
 ```sh
 go test ./...                                # tests

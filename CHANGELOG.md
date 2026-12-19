@@ -9,8 +9,11 @@ contain breaking changes, which are marked as such.
 
 ### Added
 
-- [Guides](docs/index.md) with runnable rendering and navigation examples, checked cookbook
-  excerpts and diagrams of selector matching and edits to a shared tree.
+- A [Quickstart](docs/learn.md) that uses the root package to mark the
+  current page without changing an identical footer link.
+- [Guides](docs/index.md) with runnable cookbook programs, checked output,
+  diagrams of edits to a shared tree and a selector reference by version.
+
 - More selectors, in both `css` and `webdom`:
   - Logic: `:is()`, `:where()` and `:has()`
   - Position: `:root`, `:scope`, `:empty`, `:only-child`, `:nth-last-child()`,

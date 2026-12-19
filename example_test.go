@@ -42,6 +42,19 @@ func Example() {
 	// Output: <p>See <a href="https://go.dev" class="external">Go</a> (external) and <a href="/about">about</a>.</p>
 }
 
+func ExampleChildElements() {
+	list := dom.FirstElement(parse(`<ul><li>1<ul><li>1.1</li></ul></li><li>2</li></ul>`))
+	isItem := dom.ByTag("li")
+	count := 0
+	for _, child := range dom.ChildElements(list) {
+		if isItem(child) {
+			count++
+		}
+	}
+	fmt.Println(count, "of", len(dom.FindNodes(list, isItem)))
+	// Output: 2 of 3
+}
+
 func ExampleInside() {
 	body := parse(`<nav><a>Home</a></nav><p><a>Other</a></p>`)
 	for _, a := range dom.FindNodes(body, dom.MatchAll(dom.ByTag("a"), dom.Inside(dom.ByTag("nav")))) {
@@ -70,7 +83,7 @@ func ExampleMoveNode() {
 	fmt.Println(dom.MoveNode(list, list.LastChild, list.FirstChild))
 	printHTML(list)
 
-	// A node can't be moved into itself.
+	// Moving the list into one of its own items would create a cycle.
 	fmt.Println(dom.MoveNode(list.FirstChild, list, nil))
 	// Output:
 	// true
@@ -91,7 +104,9 @@ func ExampleWrapNode() {
 	body := parse(`<table></table>`)
 	wrapper := dom.NewElement("div")
 	dom.SetAttr(wrapper, "class", "scroll")
-	dom.WrapNode(dom.FindNode(body, dom.ByTag("table")), wrapper)
+	if !dom.WrapNode(dom.FindNode(body, dom.ByTag("table")), wrapper) {
+		log.Fatal("could not wrap the table")
+	}
 	printHTML(body)
 	// Output: <div class="scroll"><table></table></div>
 }

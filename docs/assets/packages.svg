@@ -18,17 +18,17 @@
   <text x="30" y="36" class="label" style="text-anchor:start">GODOM  /  ARCHITECTURE  /  01</text>
   <text x="30" y="74" class="title" style="text-anchor:start">Three packages, one HTML tree</text>
   <rect x="30" y="100" width="580" height="78" rx="12" fill="#16344a" stroke="#16344a"/>
-  <text x="320" y="131" class="code" style="fill:#ffffff;">webdom</text>
+  <text x="320" y="131" class="code" style="fill:#ffffff;">webdom · optional</text>
   <text x="320" y="159" style="fill:#ffffff;">Parse, query and edit with DOM methods</text>
   <path class="arrow" d="M92 178V242"/>
   <path class="arrow" d="M548 178V242"/>
   <text x="204" y="215" class="small">Compile a query</text>
   <text x="436" y="215" class="small">Read or edit nodes</text>
   <rect x="30" y="246" width="220" height="86" rx="12" fill="#dce8f9" stroke="#88a8da"/>
-  <text x="140" y="280" class="code">css</text>
+  <text x="140" y="280" class="code">css · optional</text>
   <text x="140" y="310">Build a predicate</text>
   <rect x="390" y="246" width="220" height="86" rx="12" fill="#d6f3eb" stroke="#4a9e8a"/>
-  <text x="500" y="280" class="code">dom</text>
+  <text x="500" y="280" class="code">dom · core</text>
   <text x="500" y="310">Walk and edit</text>
   <path class="arrow" d="M250 298H385"/>
   <text x="320" y="282" class="small">Matcher</text>

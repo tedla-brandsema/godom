@@ -19,6 +19,10 @@ func Example() {
 		log.Fatal(err) // invalid selector
 	}
 
+	if link == nil {
+		log.Fatal("missing menu link")
+	}
+
 	badge := doc.CreateElement("b")
 	err = errors.Join(
 		link.ClassList().Add("active"),

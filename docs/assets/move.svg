@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 580" role="img" aria-labelledby="title description">
+  <title id="title">What happens to an earlier search result?</title>
+  <desc id="description">Before a move, nav is the parent of the Docs link. Afterwards, aside is its parent. The earlier search result still points to the same link. A new search under nav finds no links.</desc>
+  <style>
+    text { font:18px sans-serif; fill:#183044; text-anchor:middle }
+    .label { font:bold 15px sans-serif; letter-spacing:1.3px; fill:#426073 }
+    .title { font:bold 26px sans-serif }
+    .code { font:bold 20px monospace }
+    .edge { stroke:#526d85; stroke-width:2.5; fill:none; marker-end:url(#head) }
+    .pointer { stroke-dasharray:6 5 }
+  </style>
+  <defs>
+    <marker id="head" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+      <path d="M0 0L7 3.5L0 7Z" fill="#526d85"/>
+    </marker>
+  </defs>
+  <rect width="640" height="580" rx="18" fill="#f3f6fa"/>
+  <text x="30" y="36" class="label" style="text-anchor:start">GODOM  /  NODE IDENTITY</text>
+  <text x="30" y="75" class="title" style="text-anchor:start">Does the old result still point to the link?</text>
+  <rect x="22" y="100" width="596" height="184" rx="14" fill="white" stroke="#bccbd7"/>
+  <text x="44" y="131" class="label" style="text-anchor:start">BEFORE THE MOVE</text>
+  <rect x="42" y="150" width="150" height="46" rx="9" fill="#dce8f9"/>
+  <rect x="220" y="150" width="150" height="46" rx="9" fill="#dce8f9"/>
+  <text x="117" y="180" class="code">nav</text>
+  <text x="295" y="180" class="code">aside</text>
+  <path class="edge" d="M117 196V237H156"/>
+  <rect x="160" y="214" width="210" height="48" rx="9" fill="#d6f3eb" stroke="#4a9e8a"/>
+  <text x="265" y="245" class="code">&lt;a&gt;Docs&lt;/a&gt;</text>
+  <text x="505" y="180">Saved result</text>
+  <rect x="418" y="214" width="174" height="48" rx="9" fill="#16344a"/>
+  <text x="505" y="245" class="code" style="fill:white">links[0]</text>
+  <path class="edge pointer" d="M418 238H374"/>
+  <text x="320" y="319" class="code">MoveNode(aside, links[0], nil)</text>
+  <rect x="22" y="340" width="596" height="220" rx="14" fill="white" stroke="#bccbd7"/>
+  <text x="44" y="371" class="label" style="text-anchor:start">AFTER THE MOVE</text>
+  <rect x="42" y="390" width="150" height="46" rx="9" fill="#dce8f9"/>
+  <rect x="220" y="390" width="150" height="46" rx="9" fill="#dce8f9"/>
+  <text x="117" y="420" class="code">nav</text>
+  <text x="295" y="420" class="code">aside</text>
+  <path class="edge" d="M295 436V458"/>
+  <rect x="160" y="462" width="210" height="48" rx="9" fill="#d6f3eb" stroke="#4a9e8a"/>
+  <text x="265" y="493" class="code">&lt;a&gt;Docs&lt;/a&gt;</text>
+  <text x="505" y="420">Same result</text>
+  <rect x="418" y="462" width="174" height="48" rx="9" fill="#16344a"/>
+  <text x="505" y="493" class="code" style="fill:white">links[0]</text>
+  <path class="edge pointer" d="M418 486H374"/>
+  <text x="320" y="540">A fresh search inside nav finds no links.</text>
+</svg>
